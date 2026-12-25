@@ -541,7 +541,7 @@
         <div class="lbl"><span id="flyLbl">FLIGHT</span><span id="flyState">READY — F</span></div>
         <div id="flyBar"><div id="flyFill"></div></div>
       </div>
-      <div id="controlsHint" class="plate"><span class="key">↑</span> forward &nbsp;·&nbsp; <span class="key">↓</span> back &nbsp;·&nbsp; <span class="key">←</span> move left &nbsp;·&nbsp; <span class="key">→</span> move right &nbsp;·&nbsp; <span class="key">SPACE</span> fire &nbsp;·&nbsp; <span class="key">F</span> fly / land &nbsp;·&nbsp; <span class="key">E</span> peck</div>
+      <div id="controlsHint" class="plate"><span class="key">↑</span> forward &nbsp;·&nbsp; <span class="key">↓</span> back &nbsp;·&nbsp; <span class="key">←</span> move left &nbsp;·&nbsp; <span class="key">→</span> move right &nbsp;·&nbsp; <span class="key">A</span>/<span class="key">D</span> look around &nbsp;·&nbsp; <span class="key">SPACE</span> fire &nbsp;·&nbsp; <span class="key">F</span> fly / land &nbsp;·&nbsp; <span class="key">E</span> peck</div>
       <div id="weaponSlot" class="plate">
         <svg width="86" height="30" viewBox="0 0 86 30" aria-hidden="true">
           <rect x="34" y="8" width="46" height="6" rx="2" fill="#c8d2dc"/>
@@ -692,7 +692,7 @@
       </ul>
       <h3>CONTROLS</h3>
       <ul>
-        <li><b>Keyboard:</b> all four arrows move your animal — <span class="key">↑</span> forward · <span class="key">↓</span> back · <span class="key">←</span> move left · <span class="key">→</span> move right. Your animal turns to face the way it walks, the camera follows it, and holding two arrows together walks diagonally (W / A / S / D work the same way). <span class="key">SPACE</span> fire · <span class="key">F</span> take off / land · <span class="key">E</span> peck (lands while flying) · <span class="key">Shift</span> sprint / flight burst · <span class="key">G</span> grain · <span class="key">Enter</span> start / rematch. Move the <b>mouse</b> to look around and aim — the crosshair follows the mouse, the arrows move the animal.</li>
+        <li><b>Keyboard:</b> all four arrows move your animal — <span class="key">↑</span> forward · <span class="key">↓</span> back · <span class="key">←</span> move left · <span class="key">→</span> move right (<span class="key">W</span> / <span class="key">S</span> also walk forward / back). Your animal turns to face the way it walks, the camera follows it, and holding two arrows together walks diagonally. Hold <span class="key">A</span> to look left or <span class="key">D</span> to look right — the view turns smoothly through a full 360°, gently at first and faster the longer you hold, and eases to a stop when you let go. <span class="key">SPACE</span> fire · <span class="key">F</span> take off / land · <span class="key">E</span> peck (lands while flying) · <span class="key">Shift</span> sprint / flight burst · <span class="key">G</span> grain · <span class="key">Enter</span> start / rematch. The <b>mouse / touchpad</b> also looks around and aims — the crosshair follows the view either way.</li>
         <li><b>Mobile:</b> left joystick to walk and steer in flight (push to the edge for speed) — the camera follows behind you automatically · drag the right side only for fine aim · <b>SHOOT</b>, <b>FLY</b>, <b>PECK</b> and <b>GRAIN</b> buttons.</li>
         <li>Flight runs on <b>stamina</b> (blue bar) and you cannot shoot while flying — it is your escape, not a hiding place. Land among the flock and peck to disappear.</li>
         <li><b>Aim assist:</b> when the crosshair turns <b>amber</b> a bird is near it and your aim is drawn toward it; <b>red</b> means locked — fire and the shot hits. Turning also slows near a target so you can settle the aim.</li>
@@ -29671,6 +29671,7 @@ function refreshAnimalButtons(){
     var sp=SPECIES[selectedAnimal];
     hint.innerHTML='<span class="key">↑</span> forward &nbsp;·&nbsp; <span class="key">↓</span> back &nbsp;·&nbsp; '+
       '<span class="key">←</span> move left &nbsp;·&nbsp; <span class="key">→</span> move right &nbsp;·&nbsp; '+
+      '<span class="key">A</span>/<span class="key">D</span> look around &nbsp;·&nbsp; '+
       '<span class="key">SPACE</span> fire &nbsp;·&nbsp; '+
       '<span class="key">F</span> '+sp.escapeLabel.toLowerCase()+' &nbsp;·&nbsp; '+
       '<span class="key">E</span> '+sp.blendLabel.toLowerCase();
@@ -29963,15 +29964,38 @@ var camYaw=0.6, camPitch=0.34;
    mouse view / aim). All four arrows move the animal itself:
    Up forward, Down back, Left to the left of the screen, Right to
    the right — for every animal, on every map, solo and in rooms.
-   A fresh movement press adopts the current view direction as the
-   basis, so the arrows always match what you see on screen; while
-   movement is held the basis is locked so aiming with the mouse
-   mid-walk cannot veer the animal sideways. The camera position
-   follows the animal wherever it walks. */
-var moveYaw=0.6+Math.PI, moveWasActive=false;
+   Each key is tracked independently in `keys`, so holding Up and
+   then pressing Left really does add the left component: the two
+   combine into one diagonal vector (Up+Left, Up+Right, Down+Left,
+   Down+Right all work the same way). moveYaw eases continuously
+   toward the current view direction, so the arrows always match
+   what is on screen — a held diagonal stays a screen diagonal —
+   while a mouse swing mid-walk turns the walk smoothly instead
+   of snapping it. The camera only translates with the animal; it
+   never auto-pans behind the walk direction, because that pan is
+   what used to rotate a diagonal back into straight-ahead on
+   screen and made Up+Left feel like it did nothing. */
+var moveYaw=0.6+Math.PI;
+/* Smoothed movement input: the raw key vector eases into this, so
+   adding Left while Up is held ramps the sideways component in
+   over ~0.15s (and releasing it eases back out) instead of the
+   velocity direction jumping in one frame. sepSmooth does the
+   same for the flock-separation push so walking through the
+   flock never jitters. */
+var smoothInput={x:0, z:0};
+var sepSmooth={x:0, z:0};
+var camPrevPos={x:0, y:0, z:0, valid:false};
 var mouseLook={init:false, targetYaw:0.6, targetPitch:0.34, baseYaw:0.6};
 var lastDragLookT=-99;
-var turnVel=0;
+/* A / D look: a turn VELOCITY (rad/s), never a fixed angle step.
+   Holding A (view left) or D (view right) eases this velocity up
+   toward full speed and releasing eases it back to zero, so the
+   360 view starts gently, builds speed like a real head turn and
+   glides to a stop — a tap nudges a few degrees, a hold sweeps
+   right around. lastKeyLookT lets the touch auto-pan know the
+   player is steering the view by keyboard and stay out of the way. */
+var keyLookVel=0;
+var lastKeyLookT=-99;
 var keys={};
 var joy={active:false, id:null, x:0, y:0};
 var lookDrag={id:null, lx:0, ly:0, moved:0, t:0};
@@ -30059,14 +30083,15 @@ function resetRound(){
   });
   camYaw= mp.started ? player.yaw+Math.PI : rand(0,Math.PI*2); camPitch=0.34;
   if(!mp.started) player.yaw=camYaw+Math.PI;
-  moveYaw=player.yaw; moveWasActive=false;
+  moveYaw=player.yaw; smoothInput.x=0; smoothInput.z=0;
   clearInputs();
   updateHUD(true);
 }
 function clearInputs(){
-  keys={}; moveWasActive=false;
+  keys={}; smoothInput.x=0; smoothInput.z=0;
+  sepSmooth.x=0; sepSmooth.z=0;
   joy.active=false; joy.id=null; joy.x=0; joy.y=0;
-  lookDrag.id=null; peckHeld=false; mouseLook.init=false;
+  lookDrag.id=null; peckHeld=false; mouseLook.init=false; keyLookVel=0;
   var knob=$('joyKnob'); if(knob) knob.style.transform='translate(0px,0px)';
 }
 function hideOverlays(){
@@ -31441,15 +31466,15 @@ function toggleFly(){
     game.flewOnce=true;
     banner(currentAnimal==='rabbit'?
       (isTouch?'Joystick steers the zigzag dash. Stop in the group, then graze.':
-        '↑ ↓ move, A / D strafe, ← → look around. F stops in the group — then graze (E).'):
+        'Arrow keys move in every direction — hold two together for a diagonal. F stops in the group — then graze (E).'):
       (currentAnimal==='penguin'?
       (isTouch?'Joystick steers the belly slide. STOP in the group, then peck.':
-        '↑ ↓ move, A / D strafe, ← → look around. F stops in the group — then peck (E).'):
+        'Arrow keys move in every direction — hold two together for a diagonal. F stops in the group — then peck (E).'):
       (currentAnimal==='rooster'?
       (isTouch?'Joystick steers the flap-hop. LAND in the flock, then scratch.':
-        '↑ ↓ move, A / D strafe, ← → look around. F lands in the flock — then scratch (E).'):
+        'Arrow keys move in every direction — hold two together for a diagonal. F lands in the flock — then scratch (E).'):
       (isTouch?'Joystick steers. LAND in the flock, then peck.':
-        '↑ forward, ↓ back, A / D strafe, ← → look around. Flight holds its height on its own. F or E lands in the flock.'))),'info',3.4);
+        'Arrow keys move in every direction — hold two together for a diagonal. Flight holds its height on its own. F or E lands in the flock.'))),'info',3.4);
   }
   updateHUD(true);
 }
@@ -31497,35 +31522,41 @@ function landPlayer(){
 
 /* ================= PLAYER + ROUND UPDATE ================= */
 function updatePlayer(dt){
-  var ix=0, iz=0;
-  if(keys['ArrowUp']||keys['KeyW']) iz+=1;
-  if(keys['ArrowDown']||keys['KeyS']) iz-=1;
-  if(keys['ArrowLeft']||keys['KeyA']) ix-=1;
-  if(keys['ArrowRight']||keys['KeyD']) ix+=1;
-  if(joy.active){ ix+=joy.x; iz+=-joy.y; }
-  /* All four arrows move the CHARACTER itself (every animal, every
-     map, solo and multiplayer — this is the one shared movement
-     path): Up = forward, Down = back, Left = the animal walks and
-     turns to the left of the screen, Right = to the right. Two
-     arrows together walk a smooth diagonal (the input vector is
-     normalised below so diagonal speed matches straight speed),
-     and the animal's yaw eases round to face its walk direction.
-     The arrows never pan the camera; the camera follows the
-     animal's position, and the mouse alone looks / aims. All
-     arrows are preventDefaulted on keydown so the page never
-     scrolls. */
-  var mag=Math.sqrt(ix*ix+iz*iz);
-  /* Heading basis: the joystick steers relative to the
-     auto-following camera as before. On keyboard, a fresh movement
-     press adopts the direction you are currently looking as the
-     basis (so Left is screen-left); while movement is held the
-     basis is locked, so mouse-aiming mid-walk cannot veer you. */
-  var moveActive=mag>0.08;
-  if(joy.active) moveYaw=camYaw+Math.PI;
-  else if(moveActive&&!moveWasActive) moveYaw=camYaw+Math.PI;
-  moveWasActive=moveActive;
-  var burst=(keys['ShiftLeft']||keys['ShiftRight']||mag>0.92) && mag>0.1;
-  if(mag>1){ ix/=mag; iz/=mag; mag=1; }
+  /* Every key is read independently from `keys` each frame, so
+     holding Up and pressing Left (or any other pair) adds both
+     components together — no key cancels or overrides another.
+     This is the one shared movement path for every animal, every
+     map, solo and multiplayer. All arrows are preventDefaulted
+     on keydown so the page never scrolls. */
+  var rawX=0, rawZ=0;
+  if(keys['ArrowUp']||keys['KeyW']) rawZ+=1;
+  if(keys['ArrowDown']||keys['KeyS']) rawZ-=1;
+  if(keys['ArrowLeft']) rawX-=1;   /* A / D turn the view, they do not strafe */
+  if(keys['ArrowRight']) rawX+=1;
+  if(joy.active){ rawX+=joy.x; rawZ+=-joy.y; }
+  var rawMag=Math.sqrt(rawX*rawX+rawZ*rawZ);
+  /* Normalise the raw vector so a diagonal (rawMag = sqrt(2) for
+     two arrows) travels at the same speed as a straight line,
+     pointing exactly between the two held directions. */
+  if(rawMag>1){ rawX/=rawMag; rawZ/=rawMag; }
+  var burst=(keys['ShiftLeft']||keys['ShiftRight']||rawMag>0.92) && rawMag>0.1;
+  /* Ease the live input vector toward the raw one (frame-rate
+     independent exponential). Pressing Left mid-forward-walk
+     curves the animal into the diagonal; releasing it curves
+     back to straight. Releasing everything glides to a stop. */
+  var inK=1-Math.exp(-dt*(rawMag>0.08?14:10));
+  smoothInput.x+=(rawX-smoothInput.x)*inK;
+  smoothInput.z+=(rawZ-smoothInput.z)*inK;
+  if(rawMag<=0.08 && Math.abs(smoothInput.x)<0.004 &&
+     Math.abs(smoothInput.z)<0.004){ smoothInput.x=0; smoothInput.z=0; }
+  var ix=smoothInput.x, iz=smoothInput.z;
+  var mag=Math.min(Math.sqrt(ix*ix+iz*iz),1);
+  /* Heading basis eases toward the current view direction, so
+     Left is always screen-left and a held Up+Left stays a true
+     forward-left diagonal on screen for as long as both keys are
+     down. The ease (not a lock, not a snap) keeps mouse-aiming
+     mid-walk from jerking the walk direction. */
+  moveYaw=angleLerp(moveYaw,camYaw+Math.PI,1-Math.exp(-dt*6));
   game.flyCd=Math.max(0,game.flyCd-dt);
   game.blendT=Math.max(0,game.blendT-dt);
 
@@ -31570,13 +31601,15 @@ function updatePlayer(dt){
       wantX=Math.sin(player.yaw)*4.6; wantZ=Math.cos(player.yaw)*4.6;
     }
     var prevYaw=player.yaw;
-    game.flyVX=lerp(game.flyVX,wantX,clamp(dt*2.6,0,1));
-    game.flyVZ=lerp(game.flyVZ,wantZ,clamp(dt*2.6,0,1));
+    var flyK=1-Math.exp(-dt*2.6);
+    game.flyVX=lerp(game.flyVX,wantX,flyK);
+    game.flyVZ=lerp(game.flyVZ,wantZ,flyK);
     player.pos.x+=game.flyVX*dt;
     player.pos.z+=game.flyVZ*dt;
     var hSpeed=Math.sqrt(game.flyVX*game.flyVX+game.flyVZ*game.flyVZ);
     if(hSpeed>0.6){
-      player.yaw=angleLerp(player.yaw,Math.atan2(game.flyVX,game.flyVZ),clamp(dt*4.2,0,1));
+      player.yaw=angleLerp(player.yaw,Math.atan2(game.flyVX,game.flyVZ),
+        1-Math.exp(-dt*4.2));
     }
     var turn=(player.yaw-prevYaw)/Math.max(dt,0.001);
     game.bank=lerp(game.bank,clamp(-turn*0.16,-0.65,0.65),clamp(dt*5,0,1));
@@ -31605,9 +31638,10 @@ function updatePlayer(dt){
     resolveCollisions(player);          /* bounds + trunks/tall props */
     player.state='fly';
     game.stillT=0;
-    if(isTouch && performance.now()/1000-lastDragLookT>1.2){
-      camYaw=angleLerp(camYaw,player.yaw+Math.PI,clamp(dt*2.2,0,1));
-      camPitch=lerp(camPitch,0.4,clamp(dt*1.4,0,1));
+    if(isTouch && performance.now()/1000-lastDragLookT>1.2 &&
+       performance.now()/1000-lastKeyLookT>1.2){
+      camYaw=angleLerp(camYaw,player.yaw+Math.PI,1-Math.exp(-dt*2.2));
+      camPitch=lerp(camPitch,0.4,1-Math.exp(-dt*1.4));
     }
     if(game.landing){
       game.landT+=dt;
@@ -31668,34 +31702,57 @@ function updatePlayer(dt){
       var rx2=-Math.cos(moveYaw), rz2=Math.sin(moveYaw);
       var mx2=(fx2*iz+rx2*ix), mz2=(fz2*iz+rz2*ix);
       var ml2=Math.sqrt(mx2*mx2+mz2*mz2)||1;
-      var wantVX=mag>0.08?mx2/ml2*speed*mag:0;
-      var wantVZ=mag>0.08?mz2/ml2*speed*mag:0;
-      /* smooth acceleration and friction, delta-time based */
-      var accelRate=(mag>0.08?7:9);
+      var wantVX=mag>0.02?mx2/ml2*speed*mag:0;
+      var wantVZ=mag>0.02?mz2/ml2*speed*mag:0;
+      /* Smooth acceleration and deceleration: exponential damping
+         (frame-rate independent), a touch gentler easing in than
+         stopping, so Left / Right presses and releases curve the
+         animal round instead of jerking it sideways. The frozen
+         pond keeps its slippery low rates. */
+      var accelRate=(mag>0.02?8:9.5);
       if(currentMap==='snow'&&typeof SNOW_POND!=='undefined'){
         var pdx=(player.pos.x-SNOW_POND.x)/SNOW_POND.rx;
         var pdz=(player.pos.z-SNOW_POND.z)/SNOW_POND.rz;
-        if(pdx*pdx+pdz*pdz<1) accelRate=(mag>0.08?1.7:0.65);
+        if(pdx*pdx+pdz*pdz<1) accelRate=(mag>0.02?1.7:0.65);
       }
-      var accel=clamp(dt*accelRate,0,1);
+      var accel=1-Math.exp(-dt*accelRate);
       game.velX=lerp(game.velX,wantVX,accel);
       game.velZ=lerp(game.velZ,wantVZ,accel);
+      if(mag<=0.02 && Math.abs(game.velX)<0.01 &&
+         Math.abs(game.velZ)<0.01){ game.velX=0; game.velZ=0; }
       player.pos.x+=game.velX*dt;
       player.pos.z+=game.velZ*dt;
-      if(mag>0.08)
-        player.yaw=angleLerp(player.yaw,Math.atan2(mx2,mz2),clamp(dt*9,0,1));
       player.speed=Math.sqrt(game.velX*game.velX+game.velZ*game.velZ);
+      /* The body turns toward where it is actually travelling
+         (the velocity heading), eased and turn-rate capped, so
+         entering a diagonal swings the animal round smoothly
+         with its curve — never a one-frame snap to the new
+         direction, and a full reversal still turns in ~0.7s. */
+      if(player.speed>0.12){
+        var wantYaw=Math.atan2(game.velX,game.velZ);
+        var yawStep=angleLerp(player.yaw,wantYaw,1-Math.exp(-dt*7))-player.yaw;
+        var maxStep=4.8*dt;
+        player.yaw+=clamp(yawStep,-maxStep,maxStep);
+      }else if(mag>0.08){
+        player.yaw=angleLerp(player.yaw,Math.atan2(mx2,mz2),
+          1-Math.exp(-dt*7));
+      }
       var sep=separation(player);
-      player.pos.x+=sep.x*dt*1.2; player.pos.z+=sep.z*dt*1.2;
+      var sepK=1-Math.exp(-dt*8);
+      sepSmooth.x+=(sep.x-sepSmooth.x)*sepK;
+      sepSmooth.z+=(sep.z-sepSmooth.z)*sepK;
+      player.pos.x+=sepSmooth.x*dt*1.2;
+      player.pos.z+=sepSmooth.z*dt*1.2;
       resolveCollisions(player);
       if(mag>0.08) game.stillT=0; else game.stillT+=dt;
     }else{
       game.stillT+=dt;
     }
     if(isTouch && joy.active && player.speed>0.35 &&
-       performance.now()/1000-lastDragLookT>1.6){
-      camYaw=angleLerp(camYaw,player.yaw+Math.PI,clamp(dt*1.7,0,1));
-      camPitch=lerp(camPitch,0.36,clamp(dt*1.2,0,1));
+       performance.now()/1000-lastDragLookT>1.6 &&
+       performance.now()/1000-lastKeyLookT>1.6){
+      camYaw=angleLerp(camYaw,player.yaw+Math.PI,1-Math.exp(-dt*1.7));
+      camPitch=lerp(camPitch,0.36,1-Math.exp(-dt*1.2));
     }
     player.state = player.peckT>0 ? 'peck' : (player.speed>0.1?'wander':'idle');
     if(peckHeld && player.peckT<=0) doPeck();
@@ -33004,6 +33061,34 @@ $('soundBtn').addEventListener('click',function(){ setSound(!soundOn); });
 $('menuSoundBtn').addEventListener('click',function(){ setSound(!soundOn); });
 
 /* ================= CAMERA + MAIN LOOP ================= */
+/* Hold A to look left, D to look right — full 360, no touchpad
+   needed. The turn speed ramps up gradually while the key is held
+   (full speed ~115 deg/s after about half a second) and eases
+   back down on release, so the view never jumps by a fixed angle.
+   Pressing the opposite key sweeps the velocity smoothly through
+   zero. Near a bird the same aim friction as mouse/drag look
+   applies, so the crosshair can settle on a target. The mouse
+   look anchor shifts by the same delta, so mouse/touchpad look
+   keeps working from the new heading instead of snapping back. */
+function updateKeyLook(dt){
+  var dir=0;
+  if(game.mode==='playing'){
+    if(keys['KeyA']) dir+=1;   /* camYaw+ swings the view to the left */
+    if(keys['KeyD']) dir-=1;   /* camYaw- swings the view to the right */
+  }
+  var target=dir*2.0*aimFriction();
+  var rate=dir!==0?5:9;        /* gentle build-up, slightly quicker stop */
+  keyLookVel+=(target-keyLookVel)*(1-Math.exp(-dt*rate));
+  if(dir===0 && Math.abs(keyLookVel)<0.002) keyLookVel=0;
+  if(keyLookVel!==0){
+    var dYaw=keyLookVel*dt;
+    camYaw+=dYaw;
+    if(mouseLook.init){
+      mouseLook.targetYaw+=dYaw; mouseLook.baseYaw+=dYaw;
+    }
+    if(dir!==0) lastKeyLookT=performance.now()/1000;
+  }
+}
 function updateCamera(dt, t){
   if(game.mode==='menu'){
     var mc=MAP_DEF[currentMap].menuCam;
@@ -33011,20 +33096,49 @@ function updateCamera(dt, t){
     camera.position.set(mc.tx+Math.cos(a)*mc.r,
       mc.h+Math.sin(t*0.16)*0.7, mc.tz+Math.sin(a)*mc.r);
     camera.lookAt(mc.tx,0.45,mc.tz);
+    camPrevPos.valid=false;
     return;
   }
+  updateKeyLook(dt);
   if(game.mode==='playing' && mouseLook.init){
-    var lookRate=dt*(aimState.target?5:7.5);
-    camYaw=angleLerp(camYaw,mouseLook.targetYaw,clamp(lookRate,0,1));
-    camPitch=lerp(camPitch,mouseLook.targetPitch,clamp(lookRate,0,1));
+    var lookK=1-Math.exp(-dt*(aimState.target?5:7.5));
+    camYaw=angleLerp(camYaw,mouseLook.targetYaw,lookK);
+    camPitch=lerp(camPitch,mouseLook.targetPitch,lookK);
   }
+  /* Translate with the animal first: the camera moves by the exact
+     delta the player just moved, so Left / Right (and diagonals)
+     carry the whole screen along and the animal stays framed in
+     the same screen spot instead of drifting toward the edge
+     while the view lags behind. The look target below is built
+     from the player's position every frame, so it translates by
+     the same delta. A teleport-sized jump (round reset) is not
+     carried over; the smoothing below glides to the new spot. */
+  if(camPrevPos.valid){
+    var pdx=player.pos.x-camPrevPos.x;
+    var pdy=player.pos.y-camPrevPos.y;
+    var pdz=player.pos.z-camPrevPos.z;
+    if(pdx*pdx+pdz*pdz<4){
+      camera.position.x+=pdx;
+      camera.position.z+=pdz;
+      if(Math.abs(pdy)<1) camera.position.y+=pdy;
+    }
+  }
+  camPrevPos.x=player.pos.x; camPrevPos.y=player.pos.y;
+  camPrevPos.z=player.pos.z; camPrevPos.valid=true;
+  /* No auto-pan behind the walk direction: the view direction is
+     the player's (mouse / drag), and the camera simply follows
+     the animal's position with smooth damping. That is what
+     keeps Left a true screen-left walk and Up+Left a sustained
+     forward-left diagonal instead of the view rotating the
+     diagonal back into straight-ahead. */
   var back=game.flying?5.6:4.15, up=(game.flying?2.3:1.75)+camPitch*1.9;
   var cx=player.pos.x+Math.sin(camYaw)*back*Math.cos(camPitch*0.55);
   var cz=player.pos.z+Math.cos(camYaw)*back*Math.cos(camPitch*0.55);
   var cy=player.pos.y+up;
-  camera.position.x=lerp(camera.position.x,cx,clamp(dt*10,0,1));
-  camera.position.y=lerp(camera.position.y,cy,clamp(dt*10,0,1));
-  camera.position.z=lerp(camera.position.z,cz,clamp(dt*10,0,1));
+  var camK=1-Math.exp(-dt*9);
+  camera.position.x=lerp(camera.position.x,cx,camK);
+  camera.position.y=lerp(camera.position.y,cy,camK);
+  camera.position.z=lerp(camera.position.z,cz,camK);
   /* over-the-shoulder: look slightly right of the player */
   var fx=-Math.sin(camYaw), fz=-Math.cos(camYaw);
   var rx=Math.cos(camYaw), rz=-Math.sin(camYaw);

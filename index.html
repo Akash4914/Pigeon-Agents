@@ -54,6 +54,46 @@
   #banner.good { background:rgba(14,90,52,.72); border-color:rgba(110,255,180,.5); }
   #banner.info { background:rgba(16,52,96,.72); border-color:rgba(130,200,255,.5); }
 
+  /* Multiplayer elimination popup + spectator bar */
+  #killPopup { position:absolute; top:21%; left:50%; z-index:8; pointer-events:none;
+    transform:translate(-50%,-10px) scale(.96); opacity:0; visibility:hidden;
+    transition:opacity .25s, transform .25s, visibility .25s;
+    max-width:min(92vw,560px); padding:18px 36px 16px; text-align:center;
+    background:rgba(42,8,13,.84); border:1px solid rgba(255,110,110,.65);
+    border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.55); }
+  #killPopup.show { opacity:1; visibility:visible;
+    transform:translate(-50%,0) scale(1); }
+  #killPopup .kpSmall { font-size:12px; font-weight:800; letter-spacing:.34em;
+    color:#ffb3b3; }
+  #killPopupName { margin-top:4px; font-size:clamp(28px,6vw,44px); font-weight:900;
+    letter-spacing:.03em; line-height:1.1; overflow-wrap:anywhere; }
+  #killPopupSub { margin-top:7px; font-size:13.5px; line-height:1.45; color:#ffd9d9; }
+  #spectateBar { position:absolute; left:50%; transform:translateX(-50%); z-index:8;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    max-width:94vw; pointer-events:auto;
+    background:rgba(10,16,26,.78); }
+  .specBtn { flex:none; min-width:76px; min-height:48px; padding:0 14px; cursor:pointer;
+    border-radius:10px; font-family:inherit; font-size:13px; font-weight:800;
+    letter-spacing:.08em; color:#eef3f8;
+    background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.3); }
+  .specBtn:active { background:rgba(80,120,170,.6); }
+  .specBtn:disabled { opacity:.4; cursor:not-allowed; }
+  #spectateInfo { min-width:170px; text-align:center; }
+  #spectateName { font-size:16px; font-weight:900; letter-spacing:.06em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:48vw; }
+  #spectateMeta { margin-top:2px; font-size:11px; font-weight:700;
+    letter-spacing:.1em; color:#a9bfd4; }
+  /* a spectator has no crosshair, health, ammo, suspicion or wanted level */
+  #hud.spectating #crosshair, #hud.spectating #bottomBar,
+  #hud.spectating #suspWrap, #hud.spectating #wantedWrap { display:none !important; }
+  @media (max-width:700px){
+    #killPopup { top:30%; padding:14px 22px 12px; }
+    #spectateInfo { min-width:128px; }
+    #spectateName { font-size:14px; }
+    .specBtn { min-width:64px; padding:0 10px; }
+  }
+
   #crosshair { position:absolute; left:50%; top:50%; width:34px; height:34px;
     transform:translate(-50%,-50%); }
   #crosshair .ring { position:absolute; inset:6px; border:2px solid rgba(255,255,255,.85);
@@ -172,6 +212,7 @@
     justify-content:center; padding:18px;
     background:linear-gradient(180deg, rgba(6,12,22,.10), rgba(6,12,22,.38)); }
   .panel { width:min(560px, 96vw); max-height:94vh; overflow-y:auto; text-align:center;
+    touch-action:pan-y; -webkit-overflow-scrolling:touch;
     background:rgba(10,17,28,.78); border:1px solid rgba(255,255,255,.16);
     border-radius:18px; padding:26px 28px 24px;
     box-shadow:0 24px 60px rgba(0,0,0,.55); }
@@ -197,6 +238,14 @@
   #resultTitle { font-size:clamp(34px,7vw,50px); font-weight:900; margin:0; letter-spacing:.03em; }
   #resultTitle.win { color:#3ee68a; } #resultTitle.lose { color:#ff5d5d; }
   #resultReason { margin:10px 0 0; font-size:16px; color:#cfe0ef; line-height:1.5; }
+  #resultWinner { margin-top:8px; font-size:15px; font-weight:900;
+    letter-spacing:.18em; color:#ffb02e; overflow-wrap:anywhere; }
+  #resultWait { margin-top:10px; font-size:13.5px; font-weight:700;
+    letter-spacing:.04em; color:#a9bfd4; line-height:1.45; }
+  .mpLbl { display:block; margin-top:16px; text-align:left; font-size:11px;
+    font-weight:800; letter-spacing:.24em; color:#8fa8bf; }
+  .mpHint { margin-top:7px; text-align:left; font-size:12.5px; line-height:1.45;
+    color:#a9bfd4; }
   .statRow { display:flex; gap:10px; margin-top:18px; }
   .stat { flex:1; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
     border-radius:12px; padding:12px 6px; }
@@ -458,6 +507,7 @@
 
   /* ---------- Select map screen ---------- */
   .screenOverlay { flex-direction:column; justify-content:flex-start; overflow-y:auto;
+    touch-action:pan-y; -webkit-overflow-scrolling:touch;
     padding:max(20px, env(safe-area-inset-top)) 18px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     background:linear-gradient(180deg, rgba(5,10,20,.55), rgba(5,10,20,.78)); }
   .screenHead { width:min(1080px,100%); display:flex; align-items:center; gap:16px; margin:6px auto 4px; }
@@ -592,6 +642,19 @@
     <div id="wantedState">NO HEAT — STAY CLEAN</div>
   </div>
   <div id="banner" class="plate"></div>
+  <div id="killPopup" role="alert" aria-live="assertive">
+    <div class="kpSmall">ELIMINATED BY</div>
+    <div id="killPopupName"></div>
+    <div id="killPopupSub"></div>
+  </div>
+  <div id="spectateBar" class="plate hidden">
+    <button class="specBtn" id="specPrevBtn" type="button" aria-label="Spectate previous player">&#8249; PREV</button>
+    <div id="spectateInfo">
+      <div id="spectateName">SPECTATING</div>
+      <div id="spectateMeta"></div>
+    </div>
+    <button class="specBtn" id="specNextBtn" type="button" aria-label="Spectate next player">NEXT &#8250;</button>
+  </div>
   <div id="crosshair"><div class="ring"></div><div class="dot"></div>
     <div class="tick t"></div><div class="tick b"></div><div class="tick l"></div><div class="tick r"></div></div>
   <div id="bottomBar">
@@ -718,8 +781,11 @@
   <div class="panel">
     <h1 class="gameTitle" style="font-size:36px">MULTIPLAYER</h1>
     <p class="tagline">Create a room and share the code, or join a friend's room.
-      Everyone hides in the same flock of 36 pigeons.</p>
-    <input class="mpInput" id="nameInput" type="text" maxlength="14" placeholder="YOUR AGENT NAME (OPTIONAL)" autocomplete="off" />
+      Everyone hides in the same flock of 36.</p>
+    <label class="mpLbl" for="nameInput">USERNAME</label>
+    <input class="mpInput" id="nameInput" type="text" maxlength="14" placeholder="ENTER USERNAME — E.G. AKASH" autocomplete="off" />
+    <div class="mpHint">Your username is shown in the lobby, and to any player you
+      eliminate. Leave it blank and one will be assigned for you.</div>
     <div class="mpRow">
       <button class="ghostBtn" id="createRoomBtn" type="button">CREATE ROOM</button>
       <button class="ghostBtn" id="joinRoomBtn" type="button">JOIN ROOM</button>
@@ -770,6 +836,12 @@
         <li><b>PENGUIN</b> — waddles with the group, flippers out for balance. <span class="key">F</span> belly-slide escape (cannot shoot while sliding), <span class="key">E</span> peck, fish trap. Agents give themselves away: no waddle, no flipper-flap, honking at the wrong time.</li>
         <li><b>HUMAN</b> — a real man in a maroon T-shirt, jeans and dark shoes, hidden in a crowd of 36 identical people. <span class="key">F</span> sprint-burst escape — upright, arms pumping (cannot shoot mid-sprint), <span class="key">E</span> check your phone to blend in, <span class="key">G</span> leave a coffee — real people drift over for it. Agents give themselves away: they never check a phone, they stare, and they sprint at the wrong time.</li>
         <li>In multiplayer the <b>host chooses the character</b> for the whole room — one map never mixes characters, or the disguise would break.</li>
+      </ul>
+      <h3>MULTIPLAYER</h3>
+      <ul>
+        <li>Enter a <b>username</b> before creating or joining a room — it is shown in the lobby and saved on this device.</li>
+        <li>If another player eliminates you, their <b>username</b> appears on your screen and you <b>spectate them</b> for the rest of the round. Use <span class="key">&#8592;</span> <span class="key">&#8594;</span> or the PREV / NEXT buttons to watch another surviving player. If the player you are watching is eliminated, you automatically follow their eliminator.</li>
+        <li>When one player wins, everyone sees the winner's username. The <b>host</b> then selects <b>START NEXT MATCH</b> and every player returns to the flock in a fresh round.</li>
       </ul>
       <h3>CUSTOM VOICES</h3>
       <ul>
@@ -840,6 +912,7 @@
 <div class="overlay hidden" id="resultMenu">
   <div class="panel">
     <h1 id="resultTitle">VICTORY</h1>
+    <div id="resultWinner" class="hidden"></div>
     <p id="resultReason"></p>
     <div class="statRow">
       <div class="stat"><b id="statElim">0</b><span>AGENTS DOWN</span></div>
@@ -847,6 +920,7 @@
       <div class="stat"><b id="statAcc">0%</b><span>ACCURACY</span></div>
     </div>
     <button class="bigBtn" id="rematchBtn" type="button">↻&nbsp; REMATCH</button>
+    <div id="resultWait"></div>
     <button class="ghostBtn" id="changeMapBtn" type="button">CHANGE MAP</button>
     <button class="ghostBtn" id="resultMenuBtn" type="button">BACK TO MENU</button>
   </div>
@@ -6470,14 +6544,19 @@ function setMap(map, noReset){
   BOUNDS.zMax=(def.zMax!==undefined?def.zMax:def.z);
   MAP_ORDER.forEach(function(m){ MAP_GROUPS[m].visible=(m===map); });
   colliders=MAP_COLLIDERS[map];
-  grainSpots=def.grain;
+  /* food piles and intel chips sit on open ground, never inside
+     or on top of a bench, crate, counter or other prop */
+  grainSpots=def.grain.map(function(g){
+    var w=nearestWalkable(g[0],g[1]); return [w.x,w.z];
+  });
   grainPiles.forEach(function(pile,i){
     var g=grainSpots[i%grainSpots.length];
     pile.position.set(g[0],0.1,g[1]);
   });
   intelChips.forEach(function(c,i){
     var p=def.intel[i];
-    c.x=p[0]; c.z=p[1]; c.grp.position.set(p[0],0.55,p[1]);
+    var w=nearestWalkable(p[0],p[1]);
+    c.x=w.x; c.z=w.z; c.grp.position.set(w.x,0.55,w.z);
   });
   refreshPerchedVisibility();
   thrownGrain.visible=false;
@@ -34310,9 +34389,10 @@ function rebuildFlockModels(){
     var pos=e.pos.clone(), yaw=e.yaw;
     releasePigeonParts(old);
     scene.remove(old.root);
-    e.baseScale=currentAnimal==='pigeon'?
+    e.baseScale=currentAnimal==='human'?1:
+      (currentAnimal==='pigeon'?
       0.985+((entities.indexOf(e)*37)%31)/1000:
-      0.97+((entities.indexOf(e)*37)%61)/1000;
+      0.97+((entities.indexOf(e)*37)%61)/1000);
     e.parts=buildAnimal(currentAnimal);
     e.pos=e.parts.root.position;
     e.pos.copy(pos); e.yaw=yaw;
@@ -34337,9 +34417,12 @@ function rebuildFlockModels(){
 }
 function refreshPerchedVisibility(){
   if(typeof perched==='undefined') return;
+  /* Perching is bird behaviour. Humans and every other ground
+     character must never stand on wires, benches, crates, carts
+     or signs, so their perched decor is hidden entirely. */
+  var canPerch=(currentAnimal==='pigeon'||currentAnimal==='rooster');
   perched.forEach(function(p){
-    p.parts.root.visible=(p.map===currentMap)&&
-      (currentAnimal==='pigeon'||p.baseY<2.2);
+    p.parts.root.visible=(p.map===currentMap)&&canPerch;
   });
 }
 function setAnimal(animal,noReset){
@@ -34433,7 +34516,7 @@ function addPerchedFor(map){
     p.root.rotation.y=q.yaw;
     p.rig.position.y=0;
     p.root.visible=(currentMap===map)&&
-      (currentAnimal==='pigeon'||q.y<2.2);
+      (currentAnimal==='pigeon'||currentAnimal==='rooster');
     scene.add(p.root);
     perched.push({parts:p, baseY:q.y, phase:rand(0,7), flutter:0, map:map});
   });
@@ -34532,9 +34615,54 @@ var grainTrap={active:false, x:0, z:0, timer:0};
 var entities=[];      /* all flock members incl. player */
 var player=null;
 var FLOCK_SIZE=36, AGENT_COUNT=5;
+/* ---- grounding: walkable ground only ----
+   A spot is walkable when it is inside the playable bounds and
+   clear of every prop footprint (bench, crate, cart, pillar,
+   counter, umbrella, tree...). Spawns, wander targets, scatter
+   destinations, food and intel all go through here, so nobody
+   ever stands inside or on top of a prop. */
+function isWalkable(x,z,pad){
+  var m=0.4;
+  if(x<-BOUNDS.x+m||x>BOUNDS.x-m) return false;
+  if(z<BOUNDS.zMin+m||z>BOUNDS.zMax-m) return false;
+  var p=(pad===undefined?0.45:pad);
+  for(var i=0;i<colliders.length;i++){
+    var c=colliders[i];
+    var dx=x-c.x, dz=z-c.z, min=c.r+p;
+    if(dx*dx+dz*dz<min*min) return false;
+  }
+  return true;
+}
+function nearestWalkable(x,z){
+  x=clamp(x,-BOUNDS.x+0.5,BOUNDS.x-0.5);
+  z=clampZPos(z,0.5);
+  if(isWalkable(x,z)) return {x:x,z:z};
+  for(var r=0.5;r<=9;r+=0.5){
+    var steps=Math.max(8,Math.round(r*8));
+    for(var i=0;i<steps;i++){
+      var a=i/steps*Math.PI*2;
+      var nx=x+Math.cos(a)*r, nz=z+Math.sin(a)*r;
+      if(isWalkable(nx,nz)) return {x:nx,z:nz};
+    }
+  }
+  for(var gx=-BOUNDS.x+1;gx<BOUNDS.x;gx+=2)
+    for(var gz=BOUNDS.zMin+1;gz<BOUNDS.zMax;gz+=2)
+      if(isWalkable(gx,gz)) return {x:gx,z:gz};
+  return {x:0,z:clampZPos(0,1)};
+}
 function randomRoofPos(margin){
-  return {x:rand(-BOUNDS.x+(margin||1), BOUNDS.x-(margin||1)),
-          z:randZPos(margin||1)};
+  for(var t=0;t<28;t++){
+    var p={x:rand(-BOUNDS.x+(margin||1), BOUNDS.x-(margin||1)),
+           z:randZPos(margin||1)};
+    if(isWalkable(p.x,p.z)) return p;
+  }
+  return nearestWalkable(rand(-BOUNDS.x*0.4,BOUNDS.x*0.4),
+    randZPos(margin||1));
+}
+/* Feet on the ground: only a real flight / escape arc (state
+   'fly', with species heights in updateFly) may leave y=0. */
+function enforceGrounding(e){
+  if(!e.alive||e.state!=='fly') e.pos.y=0;
 }
 function makeEntity(kind){
   var parts=buildAnimal(currentAnimal);
@@ -34547,7 +34675,8 @@ function makeEntity(kind){
     flyFrom:new THREE.Vector3(), flyTo:new THREE.Vector3(), flyT:0, flyDur:1,
     suspiciousT:rand(6,16), actT:0, actKind:'', shootCd:rand(4,9), aimT:0, gunT:0, aimAmt:0,
     exposedT:0, deadT:0, freezeT:0, elim:0,
-    baseScale:currentAnimal==='pigeon'?rand(0.985,1.015):rand(0.94,1.06),
+    baseScale:currentAnimal==='human'?1:
+      (currentAnimal==='pigeon'?rand(0.985,1.015):rand(0.97,1.03)),
     gaitPhase:rand(0,40), walkAmt:0, flyAmt:0, wingOpen:0, flapT:rand(0,2),
     wingAngle:0, headYaw:0, peckAmt:0, lastAnimX:0, lastAnimZ:0,
     alertT:0, reactT:0, engaged:false, lastKnownX:0, lastKnownZ:0, hideT:0, thumpT:0, hopPhase:rand(0,7),
@@ -34588,15 +34717,56 @@ function flockCenter(){
   return n?{x:cx/n,z:cz/n}:{x:0,z:0};
 }
 function resolveCollisions(e){
-  e.pos.x=clamp(e.pos.x,-BOUNDS.x,BOUNDS.x);
-  e.pos.z=clampZPos(e.pos.z,0);
-  for(var i=0;i<colliders.length;i++){
-    var c=colliders[i];
-    if(e.pos.y>(c.h||2)-0.15) continue;   /* flying over low props */
-    var dx=e.pos.x-c.x, dz=e.pos.z-c.z;
-    var d=Math.sqrt(dx*dx+dz*dz), min=c.r+0.35;
-    if(d<min && d>0.001){
-      e.pos.x=c.x+dx/d*min; e.pos.z=c.z+dz/d*min;
+  /* Walk AROUND props, never through or over them: push out of
+     every prop footprint (the tangential part of the step is
+     kept, so characters slide around benches and crates).
+     Several passes so overlapping props cannot trap anyone,
+     and a centre hit still gets pushed out. */
+  for(var pass=0;pass<3;pass++){
+    e.pos.x=clamp(e.pos.x,-BOUNDS.x+0.35,BOUNDS.x-0.35);
+    e.pos.z=clamp(e.pos.z,BOUNDS.zMin+0.35,BOUNDS.zMax-0.35);
+    for(var i=0;i<colliders.length;i++){
+      var c=colliders[i];
+      if(e.pos.y>(c.h||2)-0.15) continue;  /* flying over low props */
+      var dx=e.pos.x-c.x, dz=e.pos.z-c.z;
+      var d=Math.sqrt(dx*dx+dz*dz), min=c.r+0.35;
+      if(d<min){
+        if(d<0.001){ dx=Math.cos(i*2.4); dz=Math.sin(i*2.4); d=1; }
+        e.pos.x=c.x+dx/d*min; e.pos.z=c.z+dz/d*min;
+      }
+    }
+  }
+  e.pos.x=clamp(e.pos.x,-BOUNDS.x+0.35,BOUNDS.x-0.35);
+  e.pos.z=clamp(e.pos.z,BOUNDS.zMin+0.35,BOUNDS.zMax-0.35);
+  /* Overlapping prop footprints (bench + crate) can make the
+     push-out passes oscillate in the gap. If still inside one,
+     step sideways around its edge to the nearest clear spot. */
+  for(var vi=0;vi<colliders.length;vi++){
+    var vc=colliders[vi];
+    if(e.pos.y>(vc.h||2)-0.15) continue;
+    var vdx=e.pos.x-vc.x, vdz=e.pos.z-vc.z;
+    var vmin=vc.r+0.35;
+    if(vdx*vdx+vdz*vdz>=vmin*vmin) continue;
+    var baseA=Math.atan2(vdz,vdx);
+    for(var step=0;step<=21;step++){
+      var offs=step===0?[0]:[step*0.15,-step*0.15];
+      var placed=false;
+      for(var oi=0;oi<offs.length&&!placed;oi++){
+        var a=baseA+offs[oi];
+        var nx=vc.x+Math.cos(a)*(vmin+0.02);
+        var nz=vc.z+Math.sin(a)*(vmin+0.02);
+        if(nx<-BOUNDS.x+0.35||nx>BOUNDS.x-0.35||
+           nz<BOUNDS.zMin+0.35||nz>BOUNDS.zMax-0.35) continue;
+        var clear=true;
+        for(var cj=0;cj<colliders.length;cj++){
+          var oc=colliders[cj];
+          if(e.pos.y>(oc.h||2)-0.15) continue;
+          var odx=nx-oc.x, odz=nz-oc.z, omin=oc.r+0.35;
+          if(odx*odx+odz*odz<omin*omin){ clear=false; break; }
+        }
+        if(clear){ e.pos.x=nx; e.pos.z=nz; placed=true; }
+      }
+      if(placed) break;
     }
   }
 }
@@ -34618,7 +34788,8 @@ function separation(e){
 function startFly(e, dest, dur){
   e.state='fly'; e.flyT=0; e.flyDur=dur||rand(1.1,1.7);
   e.flyFrom.copy(e.pos);
-  e.flyTo.set(dest.x,0,dest.z);
+  var w=nearestWalkable(dest.x,dest.z);   /* always land on open ground */
+  e.flyTo.set(w.x,0,w.z);
   e.parts.gun.visible=false;
 }
 function startleFlock(origin, radius){
@@ -34644,20 +34815,23 @@ function startleFlock(origin, radius){
          ground to a nearby spot, legs and arms pumping */
       var ang3=Math.atan2(e.pos.x-origin.x,e.pos.z-origin.z)+rand(-0.7,0.7);
       var runD=rand(3.2,5.6);
-      var dest3={x:clamp(e.pos.x+Math.sin(ang3)*runD,-BOUNDS.x+1,BOUNDS.x-1),
-                z:clampZPos(e.pos.z+Math.cos(ang3)*runD,1)};
+      var dest3=nearestWalkable(
+        clamp(e.pos.x+Math.sin(ang3)*runD,-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(e.pos.z+Math.cos(ang3)*runD,1));
       startFly(e,dest3,rand(0.75,1.15));
       any=true;
     }else if(currentAnimal==='rooster' && d<radius && Math.random()<0.88){
       var c2=flockCenter();
-      var dest2={x:clamp(c2.x+rand(-BOUNDS.x*0.42,BOUNDS.x*0.42),-BOUNDS.x+1,BOUNDS.x-1),
-                z:clampZPos(c2.z+rand(-BOUNDS.z*0.45,BOUNDS.z*0.45),1)};
+      var dest2=nearestWalkable(
+        clamp(c2.x+rand(-BOUNDS.x*0.42,BOUNDS.x*0.42),-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(c2.z+rand(-BOUNDS.z*0.45,BOUNDS.z*0.45),1));
       startFly(e,dest2,rand(0.9,1.4));
       any=true;
     }else if(d<radius && Math.random()<0.82){
       var c=flockCenter();
-      var dest={x:clamp(c.x+rand(-BOUNDS.x*0.42,BOUNDS.x*0.42),-BOUNDS.x+1,BOUNDS.x-1),
-                z:clampZPos(c.z+rand(-BOUNDS.z*0.45,BOUNDS.z*0.45),1)};
+      var dest=nearestWalkable(
+        clamp(c.x+rand(-BOUNDS.x*0.42,BOUNDS.x*0.42),-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(c.z+rand(-BOUNDS.z*0.45,BOUNDS.z*0.45),1));
       startFly(e,dest);
       any=true;
     } else if(d<radius+5){
@@ -34798,6 +34972,8 @@ function cgEvent(name){
 }
 
 function resetRound(){
+  clearSpectator();
+  mp.winnerId=null; mp.winnerName='';
   game.timeLeft=150; game.ammo=6; game.grain=3; game.suspicion=0; game.intel=0;
   game.shots=0; game.hits=0; game.elim=0; game.agentElim=0;
   game.exposedT=0; game.stillT=0; game.hawkNext=rand(45,60);
@@ -34853,19 +35029,23 @@ function resetRound(){
       e.pos.set(sp[0],0,sp[1]); e.yaw=sp[2];
       e.netX=sp[0]; e.netY=0; e.netZ=sp[1]; e.netYaw=sp[2];
     }else if(e===player){
-      e.pos.set(c.x+rand(-2,2),0,c.z+rand(-2,2));
+      var pw=nearestWalkable(c.x+rand(-2,2),c.z+rand(-2,2));
+      e.pos.set(pw.x,0,pw.z);
     }else if(Math.random()<0.78){
       var spreadX=Math.min(11,BOUNDS.x*0.3), spreadZ=Math.min(8.5,BOUNDS.z*0.34);
-      e.pos.set(clamp(c.x+rand(-spreadX,spreadX),-BOUNDS.x+1,BOUNDS.x-1),0,
-                clampZPos(c.z+rand(-spreadZ,spreadZ),1));
+      var sw=nearestWalkable(
+        clamp(c.x+rand(-spreadX,spreadX),-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(c.z+rand(-spreadZ,spreadZ),1));
+      e.pos.set(sw.x,0,sw.z);
     }else{
       var p=randomRoofPos(2); e.pos.set(p.x,0,p.z);
     }
     resolveCollisions(e);
     e.lastAnimX=e.pos.x; e.lastAnimZ=e.pos.z;
     if(!(mp.started && mp.startData)) e.yaw=rand(0,Math.PI*2);
-    e.target={x:clamp(e.pos.x+rand(-6,6),-BOUNDS.x+1,BOUNDS.x-1),
-              z:clampZPos(e.pos.z+rand(-5,5),1)};
+    e.target=nearestWalkable(
+      clamp(e.pos.x+rand(-6,6),-BOUNDS.x+1,BOUNDS.x-1),
+      clampZPos(e.pos.z+rand(-5,5),1));
   });
   camYaw= mp.started ? player.yaw+Math.PI : rand(0,Math.PI*2); camPitch=0.34;
   if(!mp.started) player.yaw=camYaw+Math.PI;
@@ -34912,6 +35092,7 @@ function enterPlaying(bannerText){
   beginVoiceRound();
   game.mode='playing';
   hideOverlays();
+  clearSpectator();
   $('hud').classList.remove('hidden');
   if(isTouch) $('touchUI').classList.remove('hidden');
   banner(bannerText,'info',3.4);
@@ -34939,16 +35120,47 @@ function endRound(win, reason){
   if(win) sfx.win(); else sfx.lose();
   setTimeout(function(){ radioLine(win?'win':'lose'); },500);
   var t=$('resultTitle');
-  t.textContent= win ? 'VICTORY' : 'MISSION FAILED';
+  var winnerName=mp.active?(mp.winnerName||''):'';
+  t.textContent= win ? 'VICTORY' :
+    (winnerName ? winnerName+' WINS' : 'MISSION FAILED');
   t.className= win ? 'win' : 'lose';
+  var rw=$('resultWinner');
+  if(mp.active&&winnerName){
+    rw.textContent='WINNER \u2014 '+(win?'YOU ('+winnerName+')':winnerName);
+    rw.classList.remove('hidden');
+  }else{
+    rw.textContent=''; rw.classList.add('hidden');
+  }
   $('resultReason').textContent=reason;
   $('statElim').textContent=game.elim+' / '+(mp.active?Math.max(mp.players.length-1,1):AGENT_COUNT);
   $('statIntel').textContent=game.intel+'/3';
   $('statAcc').textContent=(game.shots?Math.round(game.hits/game.shots*100):0)+'%';
+  var rb=$('rematchBtn');
+  if(mp.active&&mp.isHost){
+    rb.disabled=false; rb.style.opacity='1';
+    rb.textContent='\u25b6\u00a0 START NEXT MATCH';
+    $('resultWait').textContent='Every player returns to the flock when you start.';
+  }else if(mp.active){
+    rb.disabled=true; rb.style.opacity='0.55';
+    rb.textContent='WAITING FOR HOST TO START NEXT MATCH';
+    $('resultWait').textContent='The host will start the next match for everyone.';
+  }else{
+    rb.disabled=false; rb.style.opacity='1';
+    rb.textContent='\u21bb\u00a0 REMATCH';
+    $('resultWait').textContent='';
+  }
+  /* let an eliminated player read ELIMINATED BY <username> first */
+  var delay=win?700:1100;
+  if(mp.killPopupUntil&&Date.now()<mp.killPopupUntil)
+    delay=Math.max(delay,mp.killPopupUntil-Date.now()+300);
+  var endRoundId=mp.roundId;
   setTimeout(function(){
+    if(game.mode!=='over') return;               /* next match already started */
+    if(mp.active&&mp.roundId!==endRoundId) return;
+    $('spectateBar').classList.add('hidden');
     $('resultMenu').classList.remove('hidden');
     $('touchUI').classList.add('hidden');
-  }, win?700:1100);
+  }, delay);
 }
 function pauseGame(on){
   if(mp.active && game.mode==='playing'){
@@ -34989,6 +35201,10 @@ var _v1=new THREE.Vector3(), _v2=new THREE.Vector3(), _v3=new THREE.Vector3();
    never reveals identity: any bird locks the same way. */
 var aimState={target:null,ang:9,dist:0,locked:false};
 function aimScan(){
+  if(mp.active&&mp.spectating){
+    aimState.target=null; aimState.locked=false; aimState.ang=9;
+    return null;
+  }
   camera.getWorldDirection(_v1);
   var best=null, bestScore=0.20, bestAng=9, bestDist=0;
   entities.forEach(function(e){
@@ -35016,6 +35232,7 @@ function aimFriction(){
 var _aimV=null;
 function applyAimAssist(dt){
   if(game.mode!=='playing'||game.flying||!player.alive) return;
+  if(mp.active&&mp.spectating) return;
   var e=aimState.target;
   if(!e||!e.alive) return;
   if(!_aimV) _aimV=new THREE.Vector3();
@@ -35054,6 +35271,7 @@ function showMuzzle(e){
 }
 function killPigeon(e, byPlayer){
   e.alive=false; e.deadT=0; e.state='dead';
+  e.pos.y=0; resolveCollisions(e);   /* body on the ground, not mid-air */
   e.parts.gun.visible=false;
   e.parts.marker.visible=false; e.parts.markerGlow.visible=false;
   burstFeathers(new THREE.Vector3(e.pos.x,e.pos.y+0.55,e.pos.z), 16,
@@ -35071,6 +35289,7 @@ function killPigeon(e, byPlayer){
 }
 function playerShoot(){
   if(game.mode!=='playing'||game.shootCd>0) return;
+  if(!player.alive||(mp.active&&mp.spectating)) return;
   if(game.flying||player.pos.y>0.6){
     banner(currentAnimal==='rabbit'?'You cannot fire mid-dash — stop first.':
       (currentAnimal==='rooster'?'You cannot fire mid-flap — land first.':
@@ -35317,6 +35536,7 @@ function damagePlayer(amount, fromAgent){
 }
 function throwGrain(){
   if(game.mode!=='playing'||game.grainCd>0) return;
+  if(!player.alive||(mp.active&&mp.spectating)) return;
   if(game.flying){ banner(currentAnimal==='rabbit'?
     'Stop dashing before scattering carrots.':
     (currentAnimal==='rooster'?'Stop flapping before scattering grain.':
@@ -35326,8 +35546,10 @@ function throwGrain(){
     'Land before throwing grain.')))),'warn',1.8); return; }
   if(game.grain<=0){ banner('No '+SPECIES[currentAnimal].foodLabel.toLowerCase()+' left.','warn',2); return; }
   game.grain--; game.grainCd=1.2;
-  var gx=clamp(player.pos.x+Math.sin(player.yaw)*3.2,-BOUNDS.x,BOUNDS.x);
-  var gz=clampZPos(player.pos.z+Math.cos(player.yaw)*3.2,0);
+  var gw=nearestWalkable(
+    clamp(player.pos.x+Math.sin(player.yaw)*3.2,-BOUNDS.x,BOUNDS.x),
+    clampZPos(player.pos.z+Math.cos(player.yaw)*3.2,0));
+  var gx=gw.x, gz=gw.z;
   grainTrap.active=true; grainTrap.x=gx; grainTrap.z=gz; grainTrap.timer=14;
   thrownGrain.position.set(gx,0.12,gz);
   thrownGrain.visible=true;
@@ -35354,6 +35576,7 @@ function throwGrain(){
 var peckHeld=false;
 function doPeck(){
   if(game.mode!=='playing') return;
+  if(!player.alive||(mp.active&&mp.spectating)) return;
   if(game.flying){ toggleFly(); return; }
   if(player.peckT<=0){
     player.peckT=player.peckDur=(currentAnimal==='human'?1.5:0.55);
@@ -35393,16 +35616,18 @@ function doPeck(){
 function pickBotTarget(e){
   var r=Math.random();
   if(grainTrap.active && e.kind==='bot' && Math.random()<0.85){
-    return {x:grainTrap.x+rand(-1.1,1.1), z:grainTrap.z+rand(-1.1,1.1)};
+    return nearestWalkable(grainTrap.x+rand(-1.1,1.1),
+      grainTrap.z+rand(-1.1,1.1));
   }
   if(r<0.42){
     var g=grainSpots[randi(0,grainSpots.length-1)];
-    return {x:g[0]+rand(-1.6,1.6), z:g[1]+rand(-1.6,1.6)};
+    return nearestWalkable(g[0]+rand(-1.6,1.6),g[1]+rand(-1.6,1.6));
   }
   if(r<0.8){
     var c=flockCenter();
-    return {x:clamp(c.x+rand(-8,8),-BOUNDS.x+1,BOUNDS.x-1),
-            z:clampZPos(c.z+rand(-6,6),1)};
+    return nearestWalkable(
+      clamp(c.x+rand(-8,8),-BOUNDS.x+1,BOUNDS.x-1),
+      clampZPos(c.z+rand(-6,6),1));
   }
   return randomRoofPos(2);
 }
@@ -35419,6 +35644,25 @@ function moveToward(e, tx, tz, speed, dt){
   var d=Math.sqrt(dx*dx+dz*dz);
   if(d<0.25){ e.speed=0; return true; }
   var desired=Math.atan2(dx,dz);
+  /* steer around a prop straight ahead instead of pushing into
+     it head-on: probe the next step, bend the heading sideways
+     around the footprint, then let collision sliding finish it */
+  if(e.pos.y<0.6){
+    var probeX=e.pos.x+Math.sin(desired)*1.25;
+    var probeZ=e.pos.z+Math.cos(desired)*1.25;
+    for(var ci=0;ci<colliders.length;ci++){
+      var col=colliders[ci];
+      if(e.pos.y>(col.h||2)-0.15) continue;
+      var pdx=probeX-col.x, pdz=probeZ-col.z;
+      var pmin=col.r+0.55;
+      if(pdx*pdx+pdz*pdz<pmin*pmin){
+        var toCol=Math.atan2(col.x-e.pos.x,col.z-e.pos.z);
+        var side=Math.sin(desired-toCol)>=0?1:-1;
+        desired+=side*1.15;
+        break;
+      }
+    }
+  }
   e.yaw=angleLerp(e.yaw,desired,clamp(dt*5,0,1));
   var sep=separation(e);
   var vx=Math.sin(e.yaw)*speed+sep.x*1.4;
@@ -35591,8 +35835,10 @@ function updateAgent(e, dt){
   if(!mp.active && player.alive && game.wanted>=2 && e.alertT<=0 &&
      e.passiveT<=0 && d<40 && game.exposedT<=0){
     e.passiveT=rand(7,12)-game.wanted;
-    e.lastKnownX=clamp(player.pos.x+rand(-7,7),-BOUNDS.x+1,BOUNDS.x-1);
-    e.lastKnownZ=clampZPos(player.pos.z+rand(-6,6),1);
+    var searchW=nearestWalkable(
+      clamp(player.pos.x+rand(-7,7),-BOUNDS.x+1,BOUNDS.x-1),
+      clampZPos(player.pos.z+rand(-6,6),1));
+    e.lastKnownX=searchW.x; e.lastKnownZ=searchW.z;
     e.alertT=3+game.wanted*0.6;
     e.engaged=false;
     e.reactT=1.4;
@@ -35621,8 +35867,9 @@ function updateAgent(e, dt){
     if(roll<0.45){ e.actKind='stare'; e.actT=rand(1.6,2.6); }
     else if(roll<0.8){
       e.actKind='sprint'; e.actT=rand(1.2,2.0);
-      e.target={x:clamp(e.pos.x+rand(-9,9),-BOUNDS.x+1,BOUNDS.x-1),
-                z:clampZPos(e.pos.z+rand(-7,7),1)};
+      e.target=nearestWalkable(
+        clamp(e.pos.x+rand(-9,9),-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(e.pos.z+rand(-7,7),1));
     }else{ e.actKind='aim'; e.actT=rand(0.9,1.5); }
     return;
   }
@@ -35637,6 +35884,9 @@ function updateFly(e, dt){
   e.pos.y=Math.sin(t*Math.PI)*(currentAnimal==='rabbit'?0.55:
     (currentAnimal==='rooster'?0.85:(currentAnimal==='cat'?0.5:
     (currentAnimal==='penguin'?0.12:(currentAnimal==='human'?0:MAP_DEF[currentMap].cruise*0.95)))));
+  /* ground escapes (human run, penguin slide, dash, pounce) go
+     around props too; true flight passes over by height */
+  resolveCollisions(e);
   e.yaw=angleLerp(e.yaw,Math.atan2(e.flyTo.x-e.flyFrom.x,e.flyTo.z-e.flyFrom.z),clamp(dt*6,0,1));
   e.speed=currentAnimal==='human'?
     Math.hypot(e.flyTo.x-e.flyFrom.x,e.flyTo.z-e.flyFrom.z)/Math.max(e.flyDur,0.01):4;
@@ -36496,6 +36746,12 @@ function landPlayer(){
 
 /* ================= PLAYER + ROUND UPDATE ================= */
 function updatePlayer(dt){
+  /* An eliminated multiplayer player only watches: no movement,
+     abilities, suspicion, wanted heat or intel pickup. */
+  if(mp.active&&mp.spectating){
+    player.speed=0; game.velX=0; game.velZ=0;
+    return;
+  }
   /* Every key is read independently from `keys` each frame, so
      holding Up and pressing Left (or any other pair) adds both
      components together — no key cancels or overrides another.
@@ -36813,8 +37069,9 @@ function scatterFlockForEvent(){
   entities.forEach(function(e){
     if(e===player||e.kind==='remote'||!e.alive||e.state==='fly') return;
     if(Math.random()<0.55){
-      var dest={x:clamp(e.pos.x+rand(-8,8),-BOUNDS.x+1,BOUNDS.x-1),
-                z:clampZPos(e.pos.z+rand(-6,6),1)};
+      var dest=nearestWalkable(
+        clamp(e.pos.x+rand(-8,8),-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(e.pos.z+rand(-6,6),1));
       startFly(e,dest,rand(0.9,1.4));
     }else{
       e.freezeT=rand(1.6,2.6);
@@ -36988,6 +37245,7 @@ function updateRound(dt){
     }
   }
   /* living-world sounds are scheduled by ambTick in the main loop */
+  if(mp.active&&mp.spectating) validateSpectator(null);
   if(mp.active) mpSyncTick(dt);
   entities.forEach(function(e){
     if(e!==player && e.exposedT>0){
@@ -37098,10 +37356,16 @@ function updateHUD(force){
    connection fails, Solo Practice stays fully playable. */
 var mp={
   active:false, isHost:false, peer:null, conns:{}, hostConn:null,
-  code:'', myId:'', myName:'Agent', players:[], started:false,
+  code:'', myId:'', myName:'AGENT', players:[], started:false,
   startData:null, intelTaken:[false,false,false],
   sendT:0, botT:0, myReady:false, joinTimer:null, createTries:0, shotSeq:0,
-  connected:false, connecting:false, createTimer:null, attempt:0, seq:0, joinAttempts:0
+  connected:false, connecting:false, createTimer:null, attempt:0, seq:0, joinAttempts:0,
+  /* elimination / spectator / next-match state */
+  spectating:false, spectateId:null, killerId:null,
+  roundId:0, roundSeq:0, lastStartRoundId:0, endedRoundId:-1,
+  winnerId:null, winnerName:'', seenShots:{},
+  killPopupUntil:0, killPopupTimer:null, specHudKey:'',
+  rematchReqSeq:0, seenRematchReqs:{}
 };
 function mpStatus(text, lobby){
   var el=$(lobby?'mpStatusLobby':'mpStatus');
@@ -37111,9 +37375,184 @@ function mpStatus(text, lobby){
     if(ms) ms.textContent=text||'';
   }
 }
-function cleanName(raw){
-  var n=(raw||'').replace(/[^\w \-]/g,'').trim().slice(0,14);
-  return n||'Agent';
+/* Usernames: letters, numbers, spaces, - and _ only, max 14 chars.
+   Everything else (including < >) is stripped, and names are only
+   ever written with textContent, so a name can never inject HTML. */
+function cleanName(raw, fallback){
+  var n=String(raw==null?'':raw).replace(/[^\w \-]/g,' ')
+    .replace(/\s+/g,' ').trim().slice(0,14).trim();
+  return n||fallback||'';
+}
+function defaultUsername(){ return 'AGENT-'+randi(1000,9999); }
+var USERNAME_LS_KEY='pigeon-agents-username';
+function saveUsername(name){
+  try{ localStorage.setItem(USERNAME_LS_KEY,name); }catch(e){}
+}
+function loadSavedUsername(){
+  var saved='';
+  try{ saved=cleanName(localStorage.getItem(USERNAME_LS_KEY)); }catch(e){}
+  if(saved){
+    mp.myName=saved;
+    var input=$('nameInput'); if(input) input.value=saved;
+  }
+  return saved;
+}
+/* The name used for this room: what was typed, else the saved name,
+   else a fresh AGENT-1234. Saved locally for next time. */
+function resolveMyName(){
+  var input=$('nameInput');
+  var name=cleanName(input?input.value:'')||loadSavedUsername()||
+    defaultUsername();
+  mp.myName=name;
+  if(input) input.value=name;
+  saveUsername(name);
+  return name;
+}
+/* Host keeps display names unique inside one room: AKASH, AKASH-2... */
+function uniqueRoomName(base){
+  var name=cleanName(base)||defaultUsername();
+  var taken={};
+  mp.players.forEach(function(pl){
+    taken[String(pl.name).toLowerCase()]=true;
+  });
+  if(!taken[name.toLowerCase()]) return name;
+  for(var i=2;i<100;i++){
+    var suffix='-'+i;
+    var cand=name.slice(0,14-suffix.length).trim()+suffix;
+    if(!taken[cand.toLowerCase()]) return cand;
+  }
+  return defaultUsername();
+}
+/* Sanitise a roster received from the host; adopt my final name
+   (the host may have de-duplicated it) back into the name field. */
+function adoptRoster(players){
+  mp.players=(players||[]).slice(0,12).map(function(pl){
+    return {id:pl.id, name:cleanName(pl.name)||'AGENT',
+      ready:!!pl.ready, host:!!pl.host};
+  });
+  mp.players.forEach(function(pl){
+    if(pl.id===mp.myId&&pl.name!==mp.myName){
+      mp.myName=pl.name;
+      var input=$('nameInput'); if(input) input.value=pl.name;
+      saveUsername(pl.name);
+    }
+  });
+  return mp.players;
+}
+
+/* ---------- elimination popup + spectator mode ---------- */
+function aliveHumanEntities(){
+  /* roster order, so PREV / NEXT cycling is stable */
+  var out=[];
+  mp.players.forEach(function(pl){
+    var e=entityByOwner(pl.id);
+    if(e&&e.alive&&(e.kind==='player'||e.kind==='remote')) out.push(e);
+  });
+  if(!out.length){
+    entities.forEach(function(e){
+      if(e.alive&&e.ownerId&&(e.kind==='player'||e.kind==='remote'))
+        out.push(e);
+    });
+  }
+  return out;
+}
+function spectateEntity(){
+  if(!mp.spectateId) return null;
+  var e=entityByOwner(mp.spectateId);
+  return (e&&e.alive&&(e.kind==='player'||e.kind==='remote'))?e:null;
+}
+function updateSpectateHUD(){
+  var bar=$('spectateBar');
+  if(!mp.spectating){
+    bar.classList.add('hidden'); mp.specHudKey='';
+    return;
+  }
+  var alive=aliveHumanEntities().length;
+  var name=mp.spectateId?playerName(mp.spectateId):'';
+  var key=name+'|'+alive;
+  bar.classList.remove('hidden');
+  if(mp.specHudKey===key) return;
+  mp.specHudKey=key;
+  $('spectateName').textContent=name?('SPECTATING '+name):'SPECTATING';
+  $('spectateMeta').textContent=alive>0
+    ? alive+' PLAYER'+(alive===1?'':'S')+' ALIVE \u00b7 '+
+      (isTouch?'TAP PREV / NEXT TO SWITCH':'\u2190 \u2192 TO SWITCH PLAYER')
+    : 'ROUND ENDING\u2026';
+  $('specPrevBtn').disabled=alive<=1;
+  $('specNextBtn').disabled=alive<=1;
+}
+function setSpectateTarget(id, announce){
+  var e=entityByOwner(id);
+  if(!e||!e.alive) return false;
+  mp.spectateId=id;
+  camYaw=e.yaw+Math.PI; camPitch=0.36;
+  mouseLook.init=false; camPrevPos.valid=false;
+  mp.specHudKey='';
+  updateSpectateHUD();
+  if(announce) banner('Now spectating '+playerName(id)+'.','info',2.4);
+  return true;
+}
+function cycleSpectate(dir){
+  if(!mp.spectating) return;
+  var alive=aliveHumanEntities();
+  if(alive.length<=1) return;
+  var idx=-1;
+  alive.forEach(function(e,i){ if(e.ownerId===mp.spectateId) idx=i; });
+  var next=alive[(idx+dir+alive.length)%alive.length];
+  setSpectateTarget(next.ownerId,true);
+}
+/* If the watched player dies or leaves, follow their eliminator when
+   possible, otherwise any surviving player. Never a corpse. */
+function validateSpectator(preferredId){
+  if(!mp.spectating) return;
+  if(spectateEntity()){ updateSpectateHUD(); return; }
+  if(preferredId&&preferredId!==mp.myId&&
+     setSpectateTarget(preferredId,true)) return;
+  var alive=aliveHumanEntities();
+  if(alive.length){ setSpectateTarget(alive[0].ownerId,true); return; }
+  mp.spectateId=null; mp.specHudKey='';
+  updateSpectateHUD();
+}
+function showKillPopup(killerName){
+  var name=cleanName(killerName)||'AGENT';
+  $('killPopupName').textContent=name;
+  $('killPopupSub').textContent='You are out of this round. Spectating '+
+    name+' until the host starts the next match.';
+  $('banner').classList.remove('show'); game.bannerT=0;
+  $('killPopup').classList.add('show');
+  mp.killPopupUntil=Date.now()+3400;
+  if(mp.killPopupTimer) clearTimeout(mp.killPopupTimer);
+  mp.killPopupTimer=setTimeout(hideKillPopup,3400);
+}
+function hideKillPopup(){
+  var el=$('killPopup'); if(el) el.classList.remove('show');
+  mp.killPopupUntil=0;
+  if(mp.killPopupTimer){ clearTimeout(mp.killPopupTimer);
+    mp.killPopupTimer=null; }
+}
+function enterSpectator(killerId, killerName){
+  mp.spectating=true;
+  mp.killerId=killerId||null;
+  game.flying=false; game.landing=false;
+  game.hiding=false; game.rolling=false;
+  clearInputs();
+  hideControlsPanel();
+  $('hud').classList.add('spectating');
+  $('touchUI').classList.add('hidden');
+  showKillPopup(killerName||playerName(killerId));
+  if(!(killerId&&setSpectateTarget(killerId,false))){
+    var alive=aliveHumanEntities();
+    if(alive.length) setSpectateTarget(alive[0].ownerId,false);
+    else { mp.spectateId=null; updateSpectateHUD(); }
+  }
+  updateHUD(true);
+}
+function clearSpectator(){
+  mp.spectating=false; mp.spectateId=null; mp.killerId=null;
+  mp.specHudKey='';
+  var hud=$('hud'); if(hud) hud.classList.remove('spectating');
+  var bar=$('spectateBar'); if(bar) bar.classList.add('hidden');
+  hideKillPopup();
 }
 function makeRoomCode(){
   return 'PGN-'+randi(1000,9999);
@@ -37129,9 +37568,11 @@ function entityByOwner(id){
 }
 function playerName(id){
   for(var i=0;i<mp.players.length;i++){
-    if(mp.players[i].id===id) return mp.players[i].name;
+    if(mp.players[i].id===id)
+      return cleanName(mp.players[i].name)||'AGENT';
   }
-  return 'Agent';
+  if(id&&id===mp.myId) return mp.myName||'AGENT';
+  return 'AGENT';
 }
 function mpBroadcast(msg){
   Object.keys(mp.conns).forEach(function(id){
@@ -37158,6 +37599,10 @@ function mpCleanup(){
   mp.active=false; mp.isHost=false; mp.peer=null; mp.conns={};
   mp.hostConn=null; mp.players=[]; mp.started=false; mp.startData=null;
   mp.myReady=false; mp.code='';
+  mp.roundId=0; mp.roundSeq=0; mp.lastStartRoundId=0; mp.endedRoundId=-1;
+  mp.winnerId=null; mp.winnerName=''; mp.seenShots={};
+  mp.seenRematchReqs={};
+  clearSpectator();
 }
 function leaveRoom(toMenuAfter){
   mpCleanup();
@@ -37173,7 +37618,8 @@ function updateLobbyUI(){
   mp.players.forEach(function(pl){
     var row=document.createElement('div'); row.className='plRow';
     var name=document.createElement('span');
-    name.textContent=pl.name+(pl.host?'  (HOST)':'')+(pl.id===mp.myId?'  (YOU)':'');
+    name.textContent=(cleanName(pl.name)||'AGENT')+
+      (pl.host?'  (HOST)':'  (GUEST)')+(pl.id===mp.myId?'  (YOU)':'');
     var tag=document.createElement('span');
     tag.className='readyTag'+(pl.ready?' on':'');
     tag.textContent=pl.ready?'READY':'WAITING';
@@ -37237,7 +37683,7 @@ function createRoom(){
     return;
   }
   mpCleanup();
-  mp.myName=cleanName($('nameInput').value);
+  mp.myName=resolveMyName();
   mp.code=makeRoomCode();
   mp.createTries=0; mp.attempt=0;
   mp.isHost=true; mp.active=true; mp.connected=false; mp.myReady=false;
@@ -37357,7 +37803,7 @@ function joinRoom(code){
   }
   if(mp.connecting) return;
   mpCleanup();
-  mp.myName=cleanName($('nameInput').value);
+  mp.myName=resolveMyName();
   mp.code=code;
   mp.joinAttempts=0;
   tryJoinPeer();
@@ -37449,17 +37895,21 @@ function hostOnData(conn,msg){
     }
     if(!mp.conns[conn.peer]){
       mp.conns[conn.peer]=conn;
-      mp.players.push({id:conn.peer, name:cleanName(msg.name), ready:false, host:false});
-      mpStatus(cleanName(msg.name)+' joined the room.',true);
+      var joinName=uniqueRoomName(msg.name);
+      mp.players.push({id:conn.peer, name:joinName, ready:false, host:false});
+      mpStatus(joinName+' joined the room.',true);
     }
     broadcastLobby();
     return;
   }
   var senderId=conn.peer;
+  var senderEnt=entityByOwner(senderId);
+  var senderAlive=!!(senderEnt&&senderEnt.alive);
   if(msg.t==='ready'){
     mp.players.forEach(function(pl){ if(pl.id===senderId) pl.ready=!!msg.ready; });
     broadcastLobby();
   }else if(msg.t==='pos'){
+    if(!senderAlive) return;
     applyRemotePos(senderId,msg);
     Object.keys(mp.conns).forEach(function(id){
       if(id!==senderId && mp.conns[id].open){
@@ -37471,16 +37921,30 @@ function hostOnData(conn,msg){
       new THREE.Vector3(msg.from[0],msg.from[1],msg.from[2]),
       new THREE.Vector3(msg.to[0],msg.to[1],msg.to[2]));
   }else if(msg.t==='peck'){
+    if(!senderAlive) return;
     applyRemotePeck(senderId);
     mpBroadcast({t:'peck', id:senderId});
   }else if(msg.t==='grain'){
+    if(!senderAlive) return;
     applyRemoteGrain(msg.x,msg.z);
     mpBroadcast({t:'grain', id:senderId, x:msg.x, z:msg.z});
   }else if(msg.t==='intel'){
     hostApplyIntel(senderId, msg.idx);
   }else if(msg.t==='rematchReq'){
-    if(game.mode==='over') startMpRound();
-    else banner(playerName(senderId)+' wants a rematch.','info',2.6);
+    /* Only the host starts the next match. A guest request just
+       tells the host they are ready; duplicates are ignored. */
+    if(msg.reqId){
+      if(mp.seenRematchReqs[msg.reqId]) return;
+      mp.seenRematchReqs[msg.reqId]=true;
+    }
+    if(game.mode==='over'){
+      banner(playerName(senderId)+' is ready for the next match.','info',2.8);
+      var wait=$('resultWait');
+      if(wait) wait.textContent=playerName(senderId)+
+        ' is ready. Every player returns to the flock when you start.';
+    }else{
+      banner(playerName(senderId)+' wants a rematch.','info',2.6);
+    }
   }
 }
 function hostOnDisconnect(conn){
@@ -37496,9 +37960,16 @@ function hostOnDisconnect(conn){
       e.parts.root.visible=false;
       banner(name+' left the round.','info',3);
     }
-    if(humansAlive()<=1 && player.alive){
-      hostEnd(mp.myId,'Every rival agent is gone. The flock is yours, Agent.');
-      return;
+    mpBroadcast({t:'left', id:id, name:name, roundId:mp.roundId});
+    if(mp.spectating) validateSpectator(null);
+    updateSpectateHUD();
+    if(humansAlive()<=1){
+      var sole=aliveHumanEntities()[0];
+      if(sole){
+        hostEnd(sole.ownerId,playerName(sole.ownerId)+
+          ' is the last agent standing in the flock.');
+        return;
+      }
     }
   }
   if(mp.active) broadcastLobby();
@@ -37506,7 +37977,8 @@ function hostOnDisconnect(conn){
 function guestOnData(msg){
   if(!msg || !msg.t) return;
   if(msg.t==='lobby'){
-    mp.active=true; mp.isHost=false; mp.connected=true; mp.connecting=false; mp.code=msg.code; mp.players=msg.players;
+    mp.active=true; mp.isHost=false; mp.connected=true; mp.connecting=false; mp.code=msg.code;
+    adoptRoster(msg.players);
     if(msg.map && msg.map!==currentMap) setMap(msg.map);
     if(msg.animal && msg.animal!==currentAnimal) setAnimal(msg.animal);
     if(mp.joinTimer){ clearTimeout(mp.joinTimer); mp.joinTimer=null; }
@@ -37520,7 +37992,6 @@ function guestOnData(msg){
     mpStatus('That round has already started. Wait for the next lobby or play Solo.');
     mpCleanup(); toMenu();
   }else if(msg.t==='start'){
-    mp.players=msg.players;
     applyMpStart(msg);
   }else if(msg.t==='pos'){
     applyRemotePos(msg.id,msg);
@@ -37536,40 +38007,69 @@ function guestOnData(msg){
     applyIntelTaken(msg);
   }else if(msg.t==='hawk'){
     if(game.mode==='playing' && !game.hawkActive) triggerHawk();
-  }else if(msg.t==='end'){
-    if(game.mode==='playing'||game.mode==='over'){
-      endRound(msg.winnerId===mp.myId, msg.reason);
+  }else if(msg.t==='left'){
+    if(msg.roundId&&msg.roundId!==mp.roundId) return;
+    var leftEnt=entityByOwner(msg.id);
+    if(leftEnt&&leftEnt.alive){
+      leftEnt.alive=false; leftEnt.state='dead'; leftEnt.deadT=0;
+      leftEnt.parts.root.visible=false;
+      banner((cleanName(msg.name)||playerName(msg.id))+' left the round.','info',3);
     }
+    if(mp.spectating) validateSpectator(null);
+    updateSpectateHUD(); updateHUD(true);
+  }else if(msg.t==='end'){
+    if(msg.roundId&&msg.roundId<mp.roundId) return;   /* stale round */
+    if(msg.roundId&&mp.endedRoundId===msg.roundId) return;  /* duplicate */
+    if(game.mode!=='playing') return;
+    mp.endedRoundId=msg.roundId||mp.roundId;
+    mp.winnerId=msg.winnerId||null;
+    mp.winnerName=cleanName(msg.winnerName)||playerName(msg.winnerId);
+    endRound(msg.winnerId===mp.myId, msg.reason);
   }
 }
 function startMpRound(){
   if(!pigeonReadyToPlay()) return;
-  if(!mp.isHost || mp.players.length<2) return;
+  if(!mp.isHost) return;
+  if(mp.players.length<2){
+    banner('Waiting for at least one more player to join with the room code.','warn',3);
+    var wait=$('resultWait');
+    if(wait) wait.textContent='Waiting for at least one more player to join.';
+    return;
+  }
   var roster=mp.players.slice(0,12);
   var c={x:rand(-BOUNDS.x*0.34,BOUNDS.x*0.34), z:clampZPos(rand(-BOUNDS.z*0.3,BOUNDS.z*0.3),2)};
   var positions=[];
   for(var i=0;i<FLOCK_SIZE;i++){
     var x,z;
     if(i<roster.length || Math.random()<0.72){
-      x=clamp(c.x+rand(-8,8),-BOUNDS.x+1,BOUNDS.x-1);
-      z=clampZPos(c.z+rand(-6,6),1);
+      var mw=nearestWalkable(
+        clamp(c.x+rand(-8,8),-BOUNDS.x+1,BOUNDS.x-1),
+        clampZPos(c.z+rand(-6,6),1));
+      x=mw.x; z=mw.z;
     }else{
       var rp=randomRoofPos(2); x=rp.x; z=rp.z;
     }
     positions.push([Math.round(x*100)/100, Math.round(z*100)/100,
                     Math.round(rand(0,Math.PI*2)*1000)/1000]);
   }
-  var msg={t:'start', players:roster, positions:positions, map:selectedMap, animal:selectedAnimal};
+  var msg={t:'start', roundId:++mp.roundSeq, players:roster,
+    positions:positions, map:selectedMap, animal:selectedAnimal};
   mpBroadcast(msg);
   applyMpStart(msg);
 }
 function applyMpStart(msg){
+  if(msg.roundId&&msg.roundId<=mp.lastStartRoundId) return;  /* duplicate */
+  mp.lastStartRoundId=msg.roundId||mp.lastStartRoundId;
+  mp.roundId=msg.roundId||mp.roundId;
   mp.started=true;
   mp.startData=msg;
+  mp.seenShots={}; mp.seenRematchReqs={};
+  mp.endedRoundId=-1; mp.winnerId=null; mp.winnerName='';
+  clearSpectator();
   if(msg.map) setMap(msg.map,true);
   if(msg.animal) setAnimal(msg.animal,true);
   mp.myReady=false;
-  var roster=msg.players;
+  var roster=adoptRoster(msg.players);
   entities.forEach(function(e,idx){
     if(idx<roster.length){
       e.ownerId=roster[idx].id;
@@ -37587,9 +38087,14 @@ function applyMpStart(msg){
 function handleRematch(){
   if(!mp.active){ startRound(); return; }
   if(mp.isHost){ startMpRound(); return; }
-  mpSendToHost({t:'rematchReq'});
-  $('resultReason').textContent='Rematch requested — waiting for the host to start the next round.';
-  banner('Rematch requested. Waiting for the host…','info',3);
+  mpSendToHost({t:'rematchReq',
+    reqId:mp.roundId+':'+mp.myId+':'+(++mp.rematchReqSeq),
+    roundId:mp.roundId});
+  var rb=$('rematchBtn');
+  rb.disabled=true; rb.style.opacity='0.55';
+  rb.textContent='WAITING FOR HOST TO START NEXT MATCH';
+  $('resultWait').textContent='You are ready. The host will start the next match for everyone.';
+  banner('Ready signal sent. Waiting for the host to start the next match\u2026','info',3);
 }
 function applyRemotePos(id,msg){
   if(id===mp.myId) return;
@@ -37620,6 +38125,8 @@ function updateNetEntity(e,dt){
   e.pos.x=lerp(e.pos.x,e.netX,k);
   e.pos.y=lerp(e.pos.y,e.netY,k);
   e.pos.z=lerp(e.pos.z,e.netZ,k);
+  if(currentAnimal==='human'||currentAnimal==='tortoise') e.pos.y=0;
+  resolveCollisions(e);
   e.yaw=angleLerp(e.yaw,e.netYaw,clamp(dt*9,0,1));
   e.speed=e.netSpeed;
   /* escape abilities are fast even when they stay low (belly
@@ -37641,7 +38148,7 @@ function applyRemoteGrain(x,z){
 }
 function mpSyncTick(dt){
   mp.sendT-=dt;
-  if(mp.sendT<=0){
+  if(mp.sendT<=0&&player.alive&&!mp.spectating){
     mp.sendT=0.08;
     var msg={t:'pos', id:mp.myId,
       x:Math.round(player.pos.x*100)/100, y:Math.round(player.pos.y*100)/100,
@@ -37680,11 +38187,19 @@ function hostApplyShoot(shooterId,targetIdx,from,to){
     if(target.kind==='bot') result='bot';
     else result='human';
   }
-  /* host-confirmed innocent kill gets a unique id, so the shooter's
-     client can sound its voice exactly once for this kill */
+  /* Every host-confirmed shot gets a unique id, so a duplicated
+     message can never apply damage, a kill or a voice twice. */
+  var shotId=mp.roundId+':'+(++mp.shotSeq);
   var killId=(result==='bot'&&target&&target.alive)?
-    'mp:'+mp.code+':'+(++mp.shotSeq)+':'+targetIdx:null;
-  var msg={t:'shot', shooterId:shooterId,
+    'mp:'+mp.code+':'+mp.shotSeq+':'+targetIdx:null;
+  var killed=!!(result==='human'&&target&&target.alive&&
+    target.health<=50);
+  var msg={t:'shot', shotId:shotId, roundId:mp.roundId,
+    shooterId:shooterId, killerId:shooterId,
+    killerName:playerName(shooterId),
+    victimId:(result==='human'&&target)?target.ownerId:null,
+    victimName:(result==='human'&&target)?playerName(target.ownerId):null,
+    killed:killed,
     targetIdx:target?targetIdx:-1, result:result, killId:killId,
     from:[from.x,from.y,from.z], to:[to.x,to.y,to.z]};
   mpBroadcast(msg);
@@ -37698,6 +38213,11 @@ function hostApplyShoot(shooterId,targetIdx,from,to){
   }
 }
 function applyShotResult(msg){
+  if(msg.roundId&&msg.roundId!==mp.roundId) return;   /* stale round */
+  if(msg.shotId){
+    if(mp.seenShots[msg.shotId]) return;              /* duplicate */
+    mp.seenShots[msg.shotId]=true;
+  }
   var shooter=entityByOwner(msg.shooterId);
   var target=msg.targetIdx>=0?entities[msg.targetIdx]:null;
   var mine=msg.shooterId===mp.myId;
@@ -37733,23 +38253,38 @@ function applyShotResult(msg){
       banner('An innocent '+SPECIES[currentAnimal].name.toLowerCase()+' is down — the shooter is EXPOSED. Hunt the red marker!','warn',3.2);
     }
   }else if(msg.result==='human'){
+    var wasAlive=target.alive;
     target.health-=50;
     if(mine) addWanted(target.health<=0?2:1);  /* shot, +1 for a witnessed kill */
     burstFeathers(new THREE.Vector3(target.pos.x,target.pos.y+0.55,target.pos.z),12,0xd8b8b8);
-    if(target.health<=0){
+    if(target.health<=0&&wasAlive){
       target.health=0;
-      if(target.alive) killPigeon(target,mine);
+      killPigeon(target,mine);
       shooter.elimCount++;
+      var killerName=cleanName(msg.killerName)||playerName(msg.shooterId);
+      var victimName=cleanName(msg.victimName)||playerName(target.ownerId);
       if(mine){
         game.elim=shooter.elimCount;
         var left=agentsAlive();
-        banner(left>0?'Agent eliminated! '+left+' rival'+(left>1?'s':'')+' remaining.':'Last rival eliminated!','good',2.8);
+        banner('ELIMINATED '+victimName+(left>0
+          ?' \u2014 '+left+' rival'+(left>1?'s':'')+' remaining.'
+          :' \u2014 last rival down!'),'good',2.8);
       }else if(target===player){
-        endRound(false,playerName(msg.shooterId)+
-          ' identified you in the flock and took the shot. Blend in longer next time.');
+        var dv=$('dmgVignette');
+        dv.style.opacity='1';
+        setTimeout(function(){ dv.style.opacity='0'; },420);
+        /* popup with the killer's username, then spectate them;
+           the round (and result) carries on without me */
+        enterSpectator(msg.shooterId,killerName);
       }else{
-        banner(playerName(msg.shooterId)+' eliminated '+playerName(target.ownerId)+'.','info',3);
+        banner(killerName+' eliminated '+victimName+'.','info',3);
       }
+      /* a spectator watching the victim now follows the eliminator */
+      if(mp.spectating&&target!==player)
+        validateSpectator(msg.shooterId);
+      updateSpectateHUD();
+    }else if(target.health<=0){
+      target.health=0;
     }else{
       if(target===player){
         sfx.hurt();
@@ -37791,7 +38326,13 @@ function applyIntelTaken(msg){
   updateHUD(true);
 }
 function hostEnd(winnerId,reason){
-  var msg={t:'end', winnerId:winnerId, reason:reason};
+  if(game.mode!=='playing') return;
+  if(mp.endedRoundId===mp.roundId) return;
+  mp.endedRoundId=mp.roundId;
+  mp.winnerId=winnerId;
+  mp.winnerName=playerName(winnerId);
+  var msg={t:'end', endId:mp.roundId, roundId:mp.roundId,
+    winnerId:winnerId, winnerName:mp.winnerName, reason:reason};
   mpBroadcast(msg);
   endRound(winnerId===mp.myId,reason);
 }
@@ -37832,6 +38373,9 @@ window.addEventListener('keydown',function(e){
   var tag=e.target && e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'){
     if(e.code==='Enter' && e.target.id==='joinCodeInput') joinRoomFromInput();
+    if(e.code==='Enter' && e.target.id==='nameInput'){
+      resolveMyName(); e.target.blur();
+    }
     return;
   }
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0) e.preventDefault();
@@ -37843,6 +38387,11 @@ window.addEventListener('keydown',function(e){
     return;
   }
   if(game.mode==='playing'){
+    if(mp.active&&mp.spectating&&
+       (e.code==='ArrowLeft'||e.code==='ArrowRight')){
+      cycleSpectate(e.code==='ArrowRight'?1:-1);
+      return;
+    }
     if(e.code==='Space') playerShoot();
     if(e.code==='KeyF') toggleFly();
     if(e.code==='KeyE'){ if(game.flying){ toggleFly(); }else{ peckHeld=true; doPeck(); } }
@@ -37887,6 +38436,7 @@ window.addEventListener('mousemove',function(e){
      races past the target */
   mouseLook.targetYaw=mouseLook.baseYaw-(nx-0.5)*Math.PI*1.15;
   mouseLook.targetPitch=clamp(-0.04+ny*0.88,-0.08,0.88);
+  if(mp.active&&mp.spectating) lastDragLookT=performance.now()/1000;
 });
 window.addEventListener('pointermove',function(e){
   if(lookDrag.id!==e.pointerId) return;
@@ -38021,6 +38571,13 @@ $('quitBtn').addEventListener('click',function(){
 $('resultMenuBtn').addEventListener('click',function(){
   if(mp.active) leaveRoom(true); else toMenu();
 });
+$('specPrevBtn').addEventListener('click',function(){ cycleSpectate(-1); });
+$('specNextBtn').addEventListener('click',function(){ cycleSpectate(1); });
+loadSavedUsername();
+$('nameInput').addEventListener('change',function(){
+  var name=cleanName($('nameInput').value);
+  if(name){ mp.myName=name; $('nameInput').value=name; saveUsername(name); }
+});
 $('createRoomBtn').addEventListener('click',createRoom);
 $('retryRoomBtn').addEventListener('click',retryCreateRoom);
 $('joinRoomBtn').addEventListener('click',joinRoomFromInput);
@@ -38116,6 +38673,18 @@ function updateCamera(dt, t){
     camYaw=angleLerp(camYaw,mouseLook.targetYaw,lookK);
     camPitch=lerp(camPitch,mouseLook.targetPitch,lookK);
   }
+  /* Spectator camera: third person behind the watched player,
+     easing round behind them as they turn unless the spectator
+     is orbiting the view themselves (drag / mouse / A / D). */
+  var focus=(mp.active&&mp.spectating)?spectateEntity():null;
+  if(focus&&game.mode==='playing'){
+    var nowS=performance.now()/1000;
+    if(nowS-lastDragLookT>2.5&&nowS-lastKeyLookT>2.5){
+      camYaw=angleLerp(camYaw,focus.yaw+Math.PI,1-Math.exp(-dt*1.6));
+      camPitch=lerp(camPitch,0.36,1-Math.exp(-dt*1.4));
+    }
+  }
+  if(!focus) focus=player;
   /* Translate with the animal first: the camera moves by the exact
      delta the player just moved, so Left / Right (and diagonals)
      carry the whole screen along and the animal stays framed in
@@ -38125,17 +38694,17 @@ function updateCamera(dt, t){
      the same delta. A teleport-sized jump (round reset) is not
      carried over; the smoothing below glides to the new spot. */
   if(camPrevPos.valid){
-    var pdx=player.pos.x-camPrevPos.x;
-    var pdy=player.pos.y-camPrevPos.y;
-    var pdz=player.pos.z-camPrevPos.z;
+    var pdx=focus.pos.x-camPrevPos.x;
+    var pdy=focus.pos.y-camPrevPos.y;
+    var pdz=focus.pos.z-camPrevPos.z;
     if(pdx*pdx+pdz*pdz<4){
       camera.position.x+=pdx;
       camera.position.z+=pdz;
       if(Math.abs(pdy)<1) camera.position.y+=pdy;
     }
   }
-  camPrevPos.x=player.pos.x; camPrevPos.y=player.pos.y;
-  camPrevPos.z=player.pos.z; camPrevPos.valid=true;
+  camPrevPos.x=focus.pos.x; camPrevPos.y=focus.pos.y;
+  camPrevPos.z=focus.pos.z; camPrevPos.valid=true;
   /* No auto-pan behind the walk direction: the view direction is
      the player's (mouse / drag), and the camera simply follows
      the animal's position with smooth damping. That is what
@@ -38148,9 +38717,10 @@ function updateCamera(dt, t){
   var back=slideCam?4.7:(game.flying?5.6:(humanCam?5.3:4.15)),
       up=(slideCam?1.5:(game.flying?2.3:(humanCam?2.25:1.75)))+
         camPitch*(slideCam?1.1:1.9);
-  var cx=player.pos.x+Math.sin(camYaw)*back*Math.cos(camPitch*0.55);
-  var cz=player.pos.z+Math.cos(camYaw)*back*Math.cos(camPitch*0.55);
-  var cy=player.pos.y+up;
+  if(focus!==player){ back+=0.8; up+=0.25; }  /* spectator sits a touch wider */
+  var cx=focus.pos.x+Math.sin(camYaw)*back*Math.cos(camPitch*0.55);
+  var cz=focus.pos.z+Math.cos(camYaw)*back*Math.cos(camPitch*0.55);
+  var cy=focus.pos.y+up;
   var camK=1-Math.exp(-dt*9);
   camera.position.x=lerp(camera.position.x,cx,camK);
   camera.position.y=lerp(camera.position.y,cy,camK);
@@ -38159,9 +38729,9 @@ function updateCamera(dt, t){
   var fx=-Math.sin(camYaw), fz=-Math.cos(camYaw);
   var rx=Math.cos(camYaw), rz=-Math.sin(camYaw);
   camera.lookAt(
-    player.pos.x+fx*6+rx*0.55,
-    player.pos.y+(humanCam?1.05:(slideCam?0.28:0.62))-camPitch*1.25,
-    player.pos.z+fz*6+rz*0.55
+    focus.pos.x+fx*6+rx*0.55,
+    focus.pos.y+(humanCam?1.05:(slideCam?0.28:0.62))-camPitch*1.25,
+    focus.pos.z+fz*6+rz*0.55
   );
 }
 function onResize(){
@@ -38352,11 +38922,16 @@ function loop(){
       menuWanderT+=dt;
       entities.forEach(function(e){
         if(!e.alive) return;
+        if(game.mode==='over'&&(e===player||e.kind==='remote')) return;
         if(e.state==='fly') updateFly(e,dt);
         else updateBot(e,dt);
       });
     }
-    entities.forEach(function(e){ animatePigeon(e,dt,t); });
+    entities.forEach(function(e){
+      if(e===player&&game.flying&&e.alive){ /* flight arc owns y */ }
+      else enforceGrounding(e);
+      animatePigeon(e,dt,t);
+    });
     updateCamera(dt,t);
     frameNo++;
     if(game.mode==='playing'||game.mode==='paused'||frameNo%2===0){

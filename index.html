@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pigeon Agents</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<script type="importmap">
+{ "imports": { "three": "./js/three.module.js", "three/addons/": "./js/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div id="vignette"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="crosshair"><span class="ch t"></span><span class="ch b"></span><span class="ch l"></span><span class="ch r"></span><span class="ch dot"></span></div>
+  <div id="top-bar">
+    <div id="timer">2:30</div>
+    <div id="agents-left">Enemy agents left: 5</div>
+  </div>
+  <div id="banner" class="hidden"></div>
+  <div id="suspicion-wrap"><div id="suspicion-label">SUSPICION</div><div id="suspicion-track"><div id="suspicion-fill"></div></div></div>
+  <div id="health-box"><div class="hud-label">AGENT</div><div id="health-num">100</div><div id="health-track"><div id="health-fill"></div></div></div>
+  <div id="weapon-box"><div id="weapon-name">🔫 REVOLVER</div><div id="weapon-sub">1 · selected</div></div>
+  <div id="ammo-box"><div id="ammo-num">6<span>/6</span></div><div id="ammo-pips"></div></div>
+  <div id="controls-hint">WASD walk · mouse look · click / F shoot · E / Space peck · Shift sprint (suspicious!)</div>
+  <button id="mute-btn" title="Sound on/off">🔊</button>
+  <div id="damage-flash"></div>
+  <!-- mobile -->
+  <div id="joystick"><div id="joystick-knob"></div></div>
+  <div id="mobile-btns">
+    <button id="btn-peck">PECK</button>
+    <button id="btn-shoot">SHOOT</button>
+  </div>
+</div>
+
+<!-- Home -->
+<div id="home">
+  <div id="home-panel">
+    <h1>PIGEON<br><span>AGENTS</span></h1>
+    <p class="tagline">You are a secret agent hidden in a flock of pigeons.<br>
+    Act like a dumb bird. Spot the other agents. Shoot first.</p>
+    <button id="play-btn" class="big-btn">▶ &nbsp;PLAY SOLO</button>
+    <button id="multi-btn" class="big-btn secondary" disabled>👥 &nbsp;MULTIPLAYER — coming after test</button>
+    <div id="howto">
+      <div><b>Blend in</b> — walk slowly, peck the ground (E). Sprinting and shooting make you suspicious.</div>
+      <div><b>Watch</b> — enemy agents sometimes move wrong: sudden sprints, staring, aiming.</div>
+      <div><b>Shoot</b> — 6 bullets only. Hit an innocent pigeon and you are exposed with a red marker.</div>
+      <div><b>Win</b> — eliminate all 5 enemy agents before the timer ends.</div>
+    </div>
+    <p id="loading-note">Loading rooftop…</p>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="result" class="hidden">
+  <div id="result-panel">
+    <h2 id="result-title">YOU WIN</h2>
+    <p id="result-text"></p>
+    <button id="rematch-btn" class="big-btn">↻ &nbsp;PLAY AGAIN</button>
+    <button id="home-btn" class="big-btn secondary">HOME</button>
+  </div>
+</div>
+
+<!-- WebGL error -->
+<div id="webgl-error" class="hidden">
+  <div id="webgl-panel">
+    <h2>3D could not start</h2>
+    <p>This game needs WebGL. Please open it in <b>Google Chrome</b> and turn on
+    <b>Hardware acceleration</b> (Chrome → Settings → System → “Use graphics acceleration when available”),
+    then reload the page.</p>
+    <button class="big-btn" onclick="location.reload()">↻ &nbsp;RETRY</button>
+  </div>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

@@ -128,6 +128,21 @@
     background:linear-gradient(180deg,#ffe08a,#d99a26); }
   .bullet.spent { background:rgba(255,255,255,.16); }
   #grainLbl { font-size:11px; color:#e8cf9a; font-weight:700; letter-spacing:.08em; margin-top:5px; }
+  /* +1 BULLET reward popup, floating just above the ammo plate */
+  #ammoPopup { position:absolute; right:18px; z-index:8; pointer-events:none;
+    bottom:calc(142px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:8px 16px; border-radius:10px; font-size:17px; font-weight:900;
+    letter-spacing:.1em; color:#ffe9a8; background:rgba(46,36,8,.82);
+    border:1px solid rgba(255,210,62,.7);
+    box-shadow:0 10px 28px rgba(0,0,0,.5);
+    opacity:0; transform:translateY(10px) scale(.94);
+    transition:opacity .22s, transform .22s; }
+  #ammoPopup.show { opacity:1; transform:translateY(0) scale(1); }
+  @media (max-width:700px){
+    #ammoPopup { bottom:calc(252px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      font-size:15px; padding:7px 13px; } }
+  @media (prefers-reduced-motion: reduce){
+    #ammoPopup { transition:none; transform:none; } }
 
   #weaponSlot { padding:6px 16px 4px; text-align:center; }
   #weaponSlot .wname { font-size:10px; letter-spacing:.22em; color:#b9cbdd; font-weight:700; }
@@ -174,6 +189,8 @@
     bottom:calc(138px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     background:rgba(200,32,32,.55); border-color:rgba(255,140,140,.8); }
   #btnShoot:active { background:rgba(230,50,50,.85); }
+  #btnShoot.punch { background:rgba(216,116,24,.62); border-color:rgba(255,190,110,.9); }
+  #btnShoot.punch:active { background:rgba(240,140,32,.9); }
   #btnPeck { right:134px; width:74px; height:74px; font-size:12.5px; letter-spacing:.02em; padding:0 3px;
     bottom:calc(122px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     background:rgba(20,120,70,.55); border-color:rgba(130,255,190,.7); }
@@ -240,6 +257,37 @@
   #resultReason { margin:10px 0 0; font-size:16px; color:#cfe0ef; line-height:1.5; }
   #resultWinner { margin-top:8px; font-size:15px; font-weight:900;
     letter-spacing:.18em; color:#ffb02e; overflow-wrap:anywhere; }
+  /* VICTORY celebration: the winner's own screen gets the full
+     treatment — big gold title, their username, falling confetti.
+     Everyone else sees "<username> WINS" on the same panel. */
+  #resultMenu { overflow:hidden; }
+  #resultPanel { position:relative; z-index:2; }
+  #resultPanel.victory { border-color:rgba(255,210,62,.75);
+    background:linear-gradient(180deg, rgba(46,36,8,.88), rgba(10,17,28,.86));
+    box-shadow:0 24px 60px rgba(0,0,0,.55), 0 0 46px rgba(255,190,40,.28); }
+  #resultPanel.victory #resultTitle { font-size:clamp(52px,13vw,86px);
+    letter-spacing:.06em; line-height:1;
+    background:linear-gradient(180deg,#fff3b0 0%,#ffd23e 45%,#f59b16 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:#ffd23e;
+    filter:drop-shadow(0 4px 18px rgba(255,180,30,.45)); }
+  #resultKicker { font-size:12px; font-weight:900; letter-spacing:.42em;
+    color:#ffe9a8; margin-bottom:8px; }
+  #resultPanel:not(.victory) #resultKicker { color:#8fa8bf; }
+  #resultPanel.victory #resultWinner { font-size:clamp(19px,5vw,27px);
+    letter-spacing:.1em; color:#fff; margin-top:12px;
+    text-shadow:0 2px 14px rgba(0,0,0,.6); }
+  #confetti { position:absolute; inset:0; z-index:1; pointer-events:none;
+    overflow:hidden; }
+  #confetti i { position:absolute; top:-4vh; display:block; border-radius:2px;
+    opacity:0; animation:confettiFall linear forwards; }
+  @keyframes confettiFall {
+    0% { transform:translate3d(0,-4vh,0) rotate(0deg); opacity:0; }
+    8% { opacity:1; }
+    100% { transform:translate3d(var(--sway,0px),112vh,0) rotate(680deg);
+      opacity:.85; } }
+  @media (prefers-reduced-motion: reduce){
+    #confetti { display:none; } }
   #resultWait { margin-top:10px; font-size:13.5px; font-weight:700;
     letter-spacing:.04em; color:#a9bfd4; line-height:1.45; }
   .mpLbl { display:block; margin-top:16px; text-align:left; font-size:11px;
@@ -647,6 +695,7 @@
     <div id="killPopupName"></div>
     <div id="killPopupSub"></div>
   </div>
+  <div id="ammoPopup" role="status" aria-live="polite">+1 BULLET</div>
   <div id="spectateBar" class="plate hidden">
     <button class="specBtn" id="specPrevBtn" type="button" aria-label="Spectate previous player">&#8249; PREV</button>
     <div id="spectateInfo">
@@ -680,7 +729,7 @@
       </div>
     </div>
     <div id="ammoWrap" class="plate">
-      <div class="lbl">AMMO</div>
+      <div class="lbl" id="ammoLbl">AMMO</div>
       <div id="ammoNum">6<small> / 6</small></div>
       <div id="bullets"></div>
       <div id="grainLbl">GRAIN × 3</div>
@@ -809,6 +858,7 @@
         <li>Shoot an innocent pigeon and you are <b>EXPOSED</b> with a red marker. Agents will hunt you.</li>
         <li><b>WANTED LEVEL ★</b> — every shot you fire adds <b>+1 star</b>. Killing an innocent adds <b>+2 stars</b> more, and an agent kill that other agents witness adds <b>+1 star</b> more, up to five. The more stars you carry, the faster agents react, the sharper they aim, and the harder they search the area for you. To cool down, escape, land inside the flock and <b>peck / blend in</b> — the stars slowly fall while nobody is watching you. At five stars, every agent on the map is hunting you.</li>
         <li>Health is 100. Two hits and you are down.</li>
+        <li><b>Eliminate an enemy agent and you gain +1 bullet</b> (maximum 6 in the revolver). Eliminating an innocent member of the flock earns no bullet — only exposure.</li>
       </ul>
       <h3>STAY IN CHARACTER</h3>
       <ul>
@@ -829,12 +879,12 @@
       <h3>CHOOSE YOUR CHARACTER</h3>
       <ul>
         <li><b>PIGEON</b> — flies. <span class="key">F</span> take off / land, <span class="key">E</span> peck, grain trap.</li>
-        <li><b>TORTOISE</b> — slow, but shell armour shrugs off damage. <span class="key">F</span> hide in your shell (suspicion falls; hold <span class="key">Shift</span> or push the joystick to shell-roll away), <span class="key">E</span> graze, greens trap.</li>
+        <li><b>TORTOISE</b> — slow, but shell armour shrugs off damage. <span class="key">F</span> hide in your shell — head and legs retract, you stay in place armoured and suspicion falls; press <span class="key">F</span> again to emerge. <span class="key">E</span> graze, greens trap.</li>
                 <li><b>RABBIT</b> — fastest on the ground, no armour. <span class="key">F</span> zigzag dash escape (cannot shoot while dashing), <span class="key">E</span> graze, carrot trap. Agents give themselves away: ears locked on you, never grazing, thumping at the wrong time.</li>
         <li><b>ROOSTER</b> — proud strut, tall sickle tail. <span class="key">F</span> flap-hop escape low across the ground (cannot shoot while flapping), <span class="key">E</span> scratch and peck to blend, grain trap. Real roosters scratch, cluck and crow now and then — an agent stares instead of scratching, never crows, and flaps at the wrong time.</li>
         <li><b>CAT</b> — a Bengal cat, smooth diagonal-pair walk, long tail always moving. <span class="key">F</span> pounce dash escape (cannot shoot mid-pounce), <span class="key">E</span> groom to blend in, tuna trap. Real cats groom, stretch, meow and flick their ears — an agent never grooms, and its tail stays unnaturally still.</li>
         <li><b>PENGUIN</b> — waddles with the group, flippers out for balance. <span class="key">F</span> belly-slide escape (cannot shoot while sliding), <span class="key">E</span> peck, fish trap. Agents give themselves away: no waddle, no flipper-flap, honking at the wrong time.</li>
-        <li><b>HUMAN</b> — a real man in a maroon T-shirt, jeans and dark shoes, hidden in a crowd of 36 identical people. <span class="key">F</span> sprint-burst escape — upright, arms pumping (cannot shoot mid-sprint), <span class="key">E</span> check your phone to blend in, <span class="key">G</span> leave a coffee — real people drift over for it. Agents give themselves away: they never check a phone, they stare, and they sprint at the wrong time.</li>
+        <li><b>HUMAN</b> — a real man in a maroon T-shirt, jeans and dark shoes, hidden in a crowd of 36 identical people. <span class="key">F</span> sprint-burst escape — upright, arms pumping (cannot shoot mid-sprint), <span class="key">E</span> check your phone to blend in, <span class="key">G</span> leave a coffee — real people drift over for it. Agents give themselves away: they never check a phone, they stare, and they sprint at the wrong time. <b>Out of bullets?</b> Your fists come up into a guard — get close and press <span class="key">SPACE</span> to punch, alternating left and right. A landed punch knocks an agent or an innocent down, but witnesses, exposure and the WANTED LEVEL still apply.</li>
         <li>In multiplayer the <b>host chooses the character</b> for the whole room — one map never mixes characters, or the disguise would break.</li>
       </ul>
       <h3>MULTIPLAYER</h3>
@@ -842,6 +892,7 @@
         <li>Enter a <b>username</b> before creating or joining a room — it is shown in the lobby and saved on this device.</li>
         <li>If another player eliminates you, their <b>username</b> appears on your screen and you <b>spectate them</b> for the rest of the round. Use <span class="key">&#8592;</span> <span class="key">&#8594;</span> or the PREV / NEXT buttons to watch another surviving player. If the player you are watching is eliminated, you automatically follow their eliminator.</li>
         <li>When one player wins, everyone sees the winner's username. The <b>host</b> then selects <b>START NEXT MATCH</b> and every player returns to the flock in a fresh round.</li>
+        <li><b>Eliminate another player and you gain +1 bullet</b> (maximum 6). A <b>+1 BULLET</b> popup confirms the reward beside your ammo. Eliminating an innocent character earns no bullet.</li>
       </ul>
       <h3>CUSTOM VOICES</h3>
       <ul>
@@ -910,7 +961,9 @@
 </div>
 
 <div class="overlay hidden" id="resultMenu">
-  <div class="panel">
+  <div id="confetti" aria-hidden="true"></div>
+  <div class="panel" id="resultPanel">
+    <div id="resultKicker">ROUND OVER</div>
     <h1 id="resultTitle">VICTORY</h1>
     <div id="resultWinner" class="hidden"></div>
     <p id="resultReason"></p>
@@ -1585,6 +1638,29 @@ var sfx = {
     else playNoise(0.3,1300,0.2,'bandpass',{q:0.8,sweepTo:500,wet:0.5});
   },
   dryFire: function(){ playNoise(0.05,4000,0.15,'highpass',{wet:0.4}); },
+  /* fist whoosh as the punch drives out, a deep thump + crack on
+     contact, a softer whoosh on a miss. Spatial when a position
+     is given (another player's punch). */
+  punchSwing: function(x,z){
+    if(x!==undefined) playNoiseAt(0.16,900,0.20,'bandpass',x,z,{q:1.1,sweepTo:320,wet:0.25,delay:0.09});
+    else setTimeout(function(){
+      playNoise(0.16,950,0.20,'bandpass',{q:1.1,sweepTo:300,wet:0.25});
+    },95);
+  },
+  punchHit: function(x,z){
+    if(x!==undefined){
+      playToneAt(125,42,0.20,0.65,'sine',x,z,{wet:0.35});
+      playNoiseAt(0.10,650,0.5,'lowpass',x,z,{wet:0.3});
+      playNoiseAt(0.05,2400,0.16,'bandpass',x,z,{q:1.4,wet:0.3});
+    }else{
+      playTone(125,42,0.20,0.7,'sine',{wet:0.35});
+      playNoise(0.10,650,0.55,'lowpass',{wet:0.3});
+      playNoise(0.05,2400,0.18,'bandpass',{q:1.4,wet:0.3});
+    }
+  },
+  punchWhiff: function(){
+    playNoise(0.20,750,0.13,'bandpass',{q:1.2,sweepTo:240,wet:0.25});
+  },
   peck: function(){
     var map=(typeof currentMap!=='undefined')?currentMap:'roof';
     playNoise(0.04,map==='forest'?1100:(map==='snow'?1500:(map==='beach'?900:2100)),0.1,'bandpass',{q:2.4,wet:0.4});
@@ -3570,7 +3646,7 @@ function buildForest(){
   /* ground + dirt clearing */
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),
     new THREE.MeshStandardMaterial({map:forestGroundTex,bumpMap:forestGroundTex,bumpScale:0.5,roughness:1}));
-  ground.rotation.x=-Math.PI/2; ground.position.y=-0.03; ground.receiveShadow=true;
+  ground.rotation.x=-Math.PI/2; ground.position.y=-0.005; ground.receiveShadow=true;
   forestGroup.add(ground);
   var dirtMat=new THREE.MeshStandardMaterial({map:dirtTex,bumpMap:dirtTex,bumpScale:0.4,roughness:1,color:0xdde4c8});
   [[0,0,21,15.5],[10,7,12,9],[-11,-7,13,9.5],[5,-12,11,8],[-7,12,11,7.5],[24,-16,12,8],[-24,18,11,8]].forEach(function(q){
@@ -5261,7 +5337,7 @@ function buildBeach(){
   var sand=new THREE.Mesh(new THREE.PlaneGeometry(190,64),
     new THREE.MeshStandardMaterial({map:sandTex,bumpMap:sandTex,
       bumpScale:0.28,roughness:1}));
-  sand.rotation.x=-Math.PI/2; sand.position.set(0,-0.02,-4);
+  sand.rotation.x=-Math.PI/2; sand.position.set(0,-0.005,-4);
   sand.receiveShadow=true; G.add(sand);
   /* wet sand band at the waterline, darker and glossy */
   var wetSand=new THREE.Mesh(new THREE.PlaneGeometry(190,7),
@@ -5970,7 +6046,7 @@ function buildSnow(){
   },16,13);
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(170,140),
     new THREE.MeshStandardMaterial({map:snowTex,roughness:0.92}));
-  ground.rotation.x=-Math.PI/2; ground.position.y=-0.02;
+  ground.rotation.x=-Math.PI/2; ground.position.y=-0.005;
   ground.receiveShadow=true; G.add(ground);
   var pathMat=new THREE.MeshStandardMaterial({color:0xb9c6d4,roughness:0.85});
   [[0,0,3.2,60,0],[0,0,76,3.2,0],[-16,-12,3,34,0.7],[16,-11,3,32,-0.65]].forEach(function(p){
@@ -7425,12 +7501,25 @@ var primaryFeatherGeo=new THREE.PlaneGeometry(0.115,0.74);
 primaryFeatherGeo.rotateX(-Math.PI/2);
 var clawGeo=new THREE.ConeGeometry(0.011,0.05,6);
 clawGeo.rotateX(Math.PI/2);
-var blobGeo=new THREE.CircleGeometry(0.42,20);
+var blobGeo=new THREE.CircleGeometry(0.42,24);
 blobGeo.rotateX(-Math.PI/2);
+/* soft radial falloff so the contact shadow reads as shadow,
+   not a hard dark disc — this is what grounds every character,
+   since the instanced flock casts no directional shadow */
+var blobTex=(function(){
+  var c=document.createElement('canvas'); c.width=c.height=128;
+  var g=c.getContext('2d');
+  var grd=g.createRadialGradient(64,64,4,64,64,62);
+  grd.addColorStop(0,'rgba(10,13,18,0.85)');
+  grd.addColorStop(0.55,'rgba(10,13,18,0.55)');
+  grd.addColorStop(1,'rgba(10,13,18,0)');
+  g.fillStyle=grd; g.fillRect(0,0,128,128);
+  var t=new THREE.CanvasTexture(c); return t;
+})();
 var eyeMat=new THREE.MeshStandardMaterial({color:0xd95f0e, emissive:0x7a3403, emissiveIntensity:0.7, roughness:0.2});
 var pupilMat=new THREE.MeshBasicMaterial({color:0x08080a});
 var clawMat=new THREE.MeshStandardMaterial({color:0x2c2622, roughness:0.5});
-var blobMat=new THREE.MeshBasicMaterial({color:0x14181e, transparent:true, opacity:0.34, depthWrite:false});
+var blobMat=new THREE.MeshBasicMaterial({map:blobTex, transparent:true, opacity:0.62, depthWrite:false});
 var gunMat=new THREE.MeshStandardMaterial({color:0x2c3138, roughness:0.35, metalness:0.85});
 var gripMat=new THREE.MeshStandardMaterial({color:0x6e4525, roughness:0.8});
 function buildGun(){
@@ -10398,7 +10487,7 @@ var MODEL_DEFS={
     headPivot:[0,-0.02,0.58],neckPivot:[0,-0.05,0.42],
     hipF:[0.55,-0.30,0.52],hipB:[0.55,-0.30,-0.55],
     headY:0.34,headZ:0.62,markerY:1.02,gun:[0.44,0.30,0.34],
-    blob:[1.0,1,1.35],stride:0.30,previewDist:3.6,previewY:0.85},
+    blob:[1.0,1,1.35],stride:0.34,previewDist:3.6,previewY:0.85},
   rabbit:{label:'RABBIT',verts:12546,indices:58590,
     mins:[-0.37551388144493103,-0.898399293422699,-0.9540945291519165],
     maxs:[0.3753402531147003,0.8959489464759827,0.9484277963638306],
@@ -10414,7 +10503,7 @@ var MODEL_DEFS={
     headPivot:[0,0.42,0.42],neckPivot:[0,0.18,0.34],
     hipF:[0.13,-0.42,0.20],hipB:[0.13,-0.42,0.20],
     headY:1.14,headZ:0.38,markerY:1.66,gun:[0.37,0.54,0.40],
-    blob:[0.95,1,1.45],stride:0.34,previewDist:4.1,previewY:0.78},
+    blob:[0.95,1,1.45],stride:0.55,previewDist:4.1,previewY:0.78},
   cat:{label:'CAT',verts:11715,indices:58188,
     mins:[-0.2495115250,-0.7147123814,-0.9463009834],
     maxs:[0.2495897859,0.7132024765,0.9544168711],
@@ -10422,7 +10511,7 @@ var MODEL_DEFS={
     headPivot:[0,0.34,0.58],neckPivot:[0,0.18,0.42],
     hipF:[0.15,-0.18,0.42],hipB:[0.16,-0.16,-0.42],
     headY:0.62,headZ:0.44,markerY:1.12,gun:[0.30,0.48,0.40],
-    blob:[0.62,1,1.35],stride:0.58,previewDist:3.9,previewY:0.55},
+    blob:[0.62,1,1.35],stride:0.55,previewDist:3.9,previewY:0.55},
   penguin:{label:'PENGUIN',verts:8202,indices:38430,
     mins:[-0.5283928513526917, -0.7773140668869019, -0.4562181830406189],
     maxs:[0.5288352370262146, 0.9486978650093079, 0.4513278007507324],
@@ -10438,7 +10527,7 @@ var MODEL_DEFS={
     headPivot:[0,0.66,0.0],neckPivot:[0,0.56,0.0],
     hipF:[0.11,-0.08,0.0],hipB:[0.11,-0.08,0.0],
     headY:1.52,headZ:0.02,markerY:2.08,gun:[0.33,1.26,0.40],gunScale:0.72,
-    blob:[0.62,1,0.62],stride:1.20,previewDist:4.6,previewY:0.95}
+    blob:[0.88,1,1.08],stride:1.20,previewDist:4.6,previewY:0.95}
 };
 var MODELS={};
 ['pigeon','tortoise','rabbit','rooster','cat','penguin','human'].forEach(function(sp){
@@ -32116,6 +32205,9 @@ function modelRegions(species,x,y,z,r,r2,r3){
        aRegion2.z = leg separation: 0 at the centre line, 1 out at
        each leg, so inner-thigh vertices blend between the legs
        instead of splitting and clipping through each other. */
+    r[2]*=(1-r[3]);   /* outer thigh/hip verts are leg, never arm:
+       partial arm weight there stretched a denim sheet from the
+       shoulder to the thigh whenever the arm swung */
     r2[0]=r[2]*(1-pgSstep(0.08,0.28,y));          /* forearm + hand */
     r2[3]=r[3]*(1-pgSstep(-0.60,-0.36,y));        /* shin + shoe */
     r2[2]=pgSstep(0.02,0.10,ax);
@@ -32171,15 +32263,24 @@ function speciesShader(mat,species){
      '   if(abs(pitch)>0.001){',
      '     vec3 ankle=vec3(side*0.16,-0.78,0.16+footZ);',
      '     lp=mix(lp,pgRotX(lp-ankle,pitch)+ankle,depth); }',
-     '   lp.z-=0.13*aAnim.w*depth; lp.y+=0.06*aAnim.w*depth;',
+     /* flight tuck: feet draw up INTO the belly feathers toward
+        the tail, toes swept back — never dangling below the body
+        or trailing out behind the butt. aAnim4.w is the tuck
+        amount: full in cruise, released through the landing
+        flare so the feet reach down for touchdown. */
+     '   float tuck=clamp(aAnim4.w,0.0,1.0);',
+     '   lp.z-=0.06*tuck*depth; lp.y+=0.24*tuck*depth;',
+     '   if(tuck>0.001){',
+     '     vec3 ank=vec3(side*0.16,-0.72,0.10);',
+     '     lp=mix(lp,pgRotX(lp-ank,1.35*tuck)+ank,depth*tuck); }',
      '   p=mix(p,lp,legW);',
      ' }',
-     /* REAL WINGS: the folded flank panel unfolds into a full
-        feathered wing — cambered airfoil section, swept tip,
-        trailing edge droop; individual covert / primary feathers
-        are drawn in the fragment shader with slotted primary tips,
-        so it reads as layered feathers, never a flat panel. At
-        open=0 the folded wing is exactly the original mesh. */
+     /* The spread wing is real individual feathers (see
+        buildPigeonFeatherWings). As it unfolds, the model's folded
+        flank panel tucks in and up into a shoulder mound under
+        the coverts — it no longer stretches out into a solid
+        board. At open=0 the folded wing is exactly the original
+        mesh, so the walking pigeon is unchanged. */
      ' float wingW=aRegion.z;',
      ' float open=aAnim3.z;',
      ' float ws=clamp((abs(p.x)-0.15)/0.26,0.0,1.0);',
@@ -32187,22 +32288,13 @@ function speciesShader(mat,species){
      ' vWing=vec4(ws,wc,wingW,open);',
      ' if(wingW>0.001&&open>0.001){',
      '   float oe=open*open*(3.0-2.0*open);',
-     '   float sp=pow(ws,0.78);',
      '   vec3 wp=p;',
-     '   wp.x=side*(0.15+sp*1.38);',
-     '   wp.z=p.z*(1.0-0.16*sp)-sp*(0.04+0.24*(1.0-wc))',
-     '     +sin(sp*3.14159265)*0.12*wc;',
-     '   wp.y=mix(p.y,0.20+0.12*sp,0.55+0.45*ws);',
-     '   wp.y+=sin(wc*3.14159265)*0.085*ws*(1.0-0.45*sp);',
-     '   wp.y-=(1.0-wc)*(1.0-wc)*0.055*ws;',
-     '   vec3 pivot=vec3(side*0.15,0.18,0.22);',
-     '   vec3 rp=wp-pivot;',
-     '   rp=pgRotZ(rp,side*aAnim2.x);',
-     '   rp=pgRotX(rp,-0.08+aAnim2.x*0.16);',
-     '   wp=rp+pivot;',
+     '   wp.x=side*mix(abs(p.x),0.16+ws*0.10,0.85);',
+     '   wp.y=mix(p.y,0.26+ws*0.06,0.55);',
+     '   wp.z=mix(p.z,0.04+(wc-0.5)*0.34,0.45);',
      '   p=mix(p,wp,wingW*oe);',
-     '   vec3 wn=pgRotZ(vec3(0.0,1.0,0.0),side*aAnim2.x);',
-     '   n=mix(n,wn,wingW*oe*0.85);',
+     '   vec3 wn=normalize(vec3(side*0.55,0.83,0.0));',
+     '   n=mix(n,wn,wingW*oe*0.7);',
      ' }',
      ' float neckW=aRegion.y;',
      ' float headW=aRegion.x;',
@@ -32244,7 +32336,92 @@ function speciesShader(mat,species){
       penguin:' float legFW=0.0; float legBW=aRegion.w;',
       human:' float legFW=aRegion.w; float legBW=aRegion.w;'
     };
-    var legCode=[
+    var legCode;
+    if(species==='tortoise'||species==='cat'||species==='rooster'){
+      /* PLANTED FEET, like the pigeon/human/penguin: each foot
+         sweeps back at exactly ground speed through stance, then
+         lifts and swings forward. Amplitude and the JS gait-phase
+         advance share the same walkAmt scale, so feet plant at
+         bot amble and player sprint alike — no skating, no
+         dragging toes. Diagonal pairs (rooster: alternating
+         legs). The rig angles (aAnim5) still own the special
+         poses — scratch, groom paw, flap trail — and fade in as
+         the walk trajectory fades out. */
+      var stanceF=species==='tortoise'?0.62:(species==='cat'?0.58:0.55);
+      var ampM=(def.stride*stanceF*0.5/def.scale[2]).toFixed(3);
+      var liftM=(species==='tortoise'?0.045:(species==='cat'?0.14:0.16)).toFixed(3);
+      var legLenF=Math.max(def.hipF[1]-def.mins[1],0.2).toFixed(3);
+      var legLenB=Math.max(def.hipB[1]-def.mins[1],0.2).toFixed(3);
+      /* Real leg joints, not a translating paw: the lower leg
+         folds at the elbow / hock while it swings through (paw
+         trails back and up, then extends to plant), compresses a
+         little under load mid-stance, and the paw/toes droop in
+         swing and roll over at toe-off. Rooster hock flexes the
+         long shin back with toes drooping, then extends for the
+         high proud step. Tortoise keeps its column legs. */
+      function trajBlock(wName,hip,len,front){
+        var kneeY=species==='cat'?(front?-0.42:-0.48):
+          (species==='rooster'?-0.68:hip[1]-len*0.5);
+        var ankleY=species==='cat'?-0.62:
+          (species==='rooster'?-0.88:hip[1]-len*0.85);
+        var bendMax=species==='cat'?(front?0.58:0.68):
+          (species==='rooster'?0.74:0);
+        var stanceBend=species==='cat'?(front?0.10:0.16):
+          (species==='rooster'?0.08:0);
+        return [
+         ' if('+wName+'>0.001){',
+         '   float off='+(front?'(side<0.0?0.0:0.5)':(species==='rooster'?'(side<0.0?0.0:0.5)':'(side<0.0?0.5:0.0)'))+';',
+         '   float u=fract(aAnim.x+off);',
+         '   float A='+ampM+'*clamp(aAnim.y,0.5,1.3);',
+         '   float footZ; float lift=0.0; float bend=0.0; float toePitch=0.0;',
+         '   if(u<'+stanceF+'){ footZ=A*(1.0-2.0*u/'+stanceF+');',
+         '     bend=sin(3.14159265*u/'+stanceF+')*'+stanceBend.toFixed(3)+';',
+         '     toePitch=-0.28*smoothstep('+(stanceF*0.72).toFixed(3)+','+stanceF+',u); }',
+         '   else{ float v=(u-'+stanceF+')/'+(1-stanceF).toFixed(2)+';',
+         '     footZ=-A*cos(3.14159265*v);',
+         '     lift='+liftM+'*pow(sin(3.14159265*v),0.9);',
+         '     bend=sin(3.14159265*pow(v,0.85))*'+bendMax.toFixed(3)+';',
+         '     toePitch=0.38*sin(3.14159265*v); }',
+         '   float depth=clamp(('+hip[1].toFixed(3)+'-p.y)/'+len+',0.0,1.0);',
+         '   depth=depth*depth*(3.0-2.0*depth);',
+         (species==='tortoise'?'':'   depth=pow(depth,1.25);'),
+         '   vec3 lp=p+vec3(0.0,lift,footZ)*depth;',
+         (bendMax>0?
+         '   float lowerW=1.0-smoothstep('+(kneeY-0.10).toFixed(3)+','+(kneeY+0.09).toFixed(3)+',p.y);'+
+         '   vec3 knee=vec3(side*'+hip[0].toFixed(3)+','+kneeY.toFixed(3)+
+           '+lift*0.35,'+hip[2].toFixed(3)+'+footZ*0.38);'+
+         '   lp=mix(lp,pgRotX(lp-knee,bend)+knee,lowerW);'+
+         '   float footW=1.0-smoothstep('+(ankleY-0.05).toFixed(3)+','+(ankleY+0.07).toFixed(3)+',p.y);'+
+         '   vec3 ank=vec3(side*'+hip[0].toFixed(3)+','+ankleY.toFixed(3)+
+           '+lift*0.85,'+hip[2].toFixed(3)+'+footZ*0.92);'+
+         '   lp=mix(lp,pgRotX(lp-ank,toePitch)+ank,footW);':''),
+         '   float fade=smoothstep(0.03,0.22,aAnim.y)*(1.0-clamp(aAnim.w,0.0,1.0));',
+         '   p=mix(p,lp,'+wName+'*fade);',
+         (species==='rooster'?
+         /* flap-hop tuck, same as the pigeon: feet draw up into
+            the belly feathers toward the tail, shins folded at
+            the hock, toes swept back - never trailing out behind
+            the butt; released as flyAmt falls through landing so
+            the feet reach down for touchdown */
+         '   float tuck=clamp(aAnim.w,0.0,1.0);'+
+         '   if(tuck>0.001){ vec3 tp=p;'+
+         '     tp.y+=0.24*tuck*depth; tp.z-=0.05*tuck*depth;'+
+         '     vec3 hk=vec3(side*'+hip[0].toFixed(3)+',-0.68,'+hip[2].toFixed(3)+');'+
+         '     float lw=1.0-smoothstep(-0.78,-0.59,p.y);'+
+         '     tp=mix(tp,pgRotX(tp-hk,0.95*tuck)+hk,lw);'+
+         '     p=mix(p,tp,'+wName+'*tuck); }':'') ,
+         '   float ang=(side<0.0?'+(front?'aAnim5.x':'aAnim5.z')+':'+(front?'aAnim5.y':'aAnim5.w')+')*(1.0-fade);',
+         '   if(abs(ang)>0.001){',
+         '     vec3 piv=vec3(side*'+hip[0].toFixed(3)+','+hip[1].toFixed(3)+','+hip[2].toFixed(3)+');',
+         '     p=mix(p,pgRotX(p-piv,ang)+piv,'+wName+');',
+         '     n=mix(n,pgRotX(n,ang),'+wName+'*0.7); } }'
+        ].join('\n');
+      }
+      legCode=[legWeights[species],
+        trajBlock('legFW',def.hipF,legLenF,true),
+        trajBlock('legBW',def.hipB,legLenB,false)].join('\n');
+    }else{
+    legCode=[
      legWeights[species],
      ' if(legFW>0.001){',
      '   float ang=side<0.0?aAnim5.x:aAnim5.y;',
@@ -32257,8 +32434,11 @@ function speciesShader(mat,species){
      '   p=mix(p,pgRotX(p-piv,ang)+piv,legBW);',
      '   n=mix(n,pgRotX(n,ang),legBW*0.7); }'
     ].join('\n');
+    }
     var headCode=[
      ' float headW=aRegion.x; float neckW=aRegion.y;',
+     (species==='cat'?
+       ' headW*=1.0-aRegion.z*0.85; neckW*=1.0-aRegion.z*0.85;':'') ,
      ' if(neckW>0.001){',
      '   vec3 piv='+glslVec3(def.neckPivot)+';',
      '   float ang=aAnim4.x*0.55;',
@@ -32289,8 +32469,8 @@ function speciesShader(mat,species){
        /* hide: legs tuck in under the shell rim */
        ' if(hide>0.001&&aRegion.w>0.001){',
        '   vec3 tp=p;',
-       '   tp.x*=1.0-0.30*hide; tp.y+=0.13*hide;',
-       '   tp.z-=sign(p.z)*0.10*hide;',
+       '   tp.x*=1.0-0.45*hide; tp.y+=0.18*hide;',
+       '   tp.z-=sign(p.z)*0.14*hide;',
        '   p=mix(p,tp,aRegion.w*hide); }',
        ' float tailW=aRegion2.x;',
        ' if(tailW>0.001) p.x+=sin(aAnim.x*6.2831853)*0.02*walk*tailW;',
@@ -32316,14 +32496,20 @@ function speciesShader(mat,species){
        headCode,
        /* long ears on their own pivots: alert up, trailing back
           when hopping, dashing or grazing, each swivelling alone */
-       ' float earW=smoothstep(0.36,0.54,p.y)*smoothstep(0.28,0.46,p.z);',
+       /* ear weight from the ORIGINAL position: after the head
+          pitch the deformed y/z no longer identify the ears, and
+          grazing folded them into a sheet. The pivot rides the
+          head pitch around the neck so ears stay attached. */
+       ' float earW=smoothstep(0.36,0.54,position.y)*smoothstep(0.28,0.46,position.z);',
        ' if(earW>0.001){',
-       '   float eang=(side<0.0?aAnim6.x:aAnim6.y)+aAnim4.x*0.65;',
+       '   float eang=(side<0.0?aAnim6.x:aAnim6.y)+aAnim4.x*0.35;',
        '   float esplay=side<0.0?aAnim6.z:aAnim6.w;',
-       '   vec3 piv=vec3(side*'+def.earPivot[0].toFixed(3)+','+def.earPivot[1].toFixed(3)+','+def.earPivot[2].toFixed(3)+');',
+       '   vec3 piv0=vec3(side*'+def.earPivot[0].toFixed(3)+','+def.earPivot[1].toFixed(3)+','+def.earPivot[2].toFixed(3)+');',
+       '   vec3 npiv='+glslVec3(def.neckPivot)+';',
+       '   vec3 piv=pgRotX(piv0-npiv,aAnim4.x*0.8)+npiv+vec3(0.0,aAnim4.y,aAnim4.z)*0.85;',
        '   vec3 ep=pgRotX(p-piv,eang);',
        '   ep=pgRotZ(ep,esplay);',
-       '   ep+=piv+vec3(0.0,aAnim4.y,aAnim4.z)*0.85;',
+       '   ep+=piv;',
        '   p=mix(p,ep,earW);',
        '   n=mix(n,pgRotX(n,eang),earW*0.7); }',
        ' p.x*=1.0+aAnim3.x*aRegion2.z;'
@@ -32348,20 +32534,20 @@ function speciesShader(mat,species){
        ' float wc=clamp((p.z+0.35)/0.85,0.0,1.0);',
        ' vWing=vec4(ws,wc,wingW,open);',
        ' if(wingW>0.001&&open>0.001){',
+       /* the spread wing is real individual feathers (see
+          buildFeatherWings); the model's folded flank panel tucks
+          in and up into a shoulder mound under the coverts as
+          they unfold, exactly like the pigeon - it never stretches
+          out into a solid board. Folded, the walking rooster is
+          the untouched original mesh. */
        '   float oe=open*open*(3.0-2.0*open);',
-       '   float sp=pow(ws,0.8);',
        '   vec3 wp=p;',
-       '   wp.x=side*(0.13+sp*0.95);',
-       '   wp.z=p.z*(1.0-0.28*sp)-sp*(0.10+0.26*(1.0-wc));',
-       '   wp.y=mix(p.y,0.02+0.10*sp,0.60+0.40*ws);',
-       '   wp.y+=sin(wc*3.14159265)*0.06*ws;',
-       '   vec3 pivot=vec3(side*0.13,0.05,0.18);',
-       '   vec3 rp=pgRotZ(wp-pivot,side*aAnim2.x);',
-       '   rp=pgRotX(rp,-0.06+aAnim2.x*0.14);',
-       '   wp=rp+pivot;',
+       '   wp.x=side*mix(abs(p.x),0.17+ws*0.09,0.85);',
+       '   wp.y=mix(p.y,0.16+ws*0.05,0.55);',
+       '   wp.z=mix(p.z,0.02+(wc-0.5)*0.36,0.45);',
        '   p=mix(p,wp,wingW*oe);',
-       '   vec3 wn=pgRotZ(vec3(0.0,1.0,0.0),side*aAnim2.x);',
-       '   n=mix(n,wn,wingW*oe*0.85); }',
+       '   vec3 wn=normalize(vec3(side*0.55,0.83,0.0));',
+       '   n=mix(n,wn,wingW*oe*0.7); }',
        headCode,
        ' p.x*=1.0+aAnim3.x*aRegion2.z;'
       ].join('\n');
@@ -32377,10 +32563,11 @@ function speciesShader(mat,species){
        ' float tailW=aRegion2.x;',
        ' if(tailW>0.001){',
        '   float depth=clamp((-p.z-0.52)/0.42,0.0,1.0);',
-       '   p.x+=sin(aAnim4.w*1.7+aAnim2.z*40.0)*0.055*tailW*depth;',
-       '   p.x+=sin(aAnim.x*6.2831853)*0.045*walk*tailW*depth;',
+       '   p.z-=depth*depth*0.17*tailW;',
+       '   p.x+=sin(aAnim4.w*1.7+aAnim2.z*40.0)*0.075*tailW*depth;',
+       '   p.x+=sin(aAnim.x*6.2831853)*0.060*walk*tailW*depth;',
        '   p.x+=tailLift*0.10*tailW*depth;',
-       '   p.y+=tailLift*0.16*tailW*depth;',
+       '   p.y+=tailLift*0.20*tailW*depth;',
        '   p.y+=aAnim.w*0.07*tailW*depth;',
        '   p.y+=sin(aAnim4.w*1.15+aAnim2.z*40.0)*0.018*tailW*depth;',
        '   p.x*=1.0+0.30*tailLift*tailW; }',
@@ -32427,11 +32614,23 @@ function speciesShader(mat,species){
        ' float phone=clamp(aAnim.z,0.0,1.0)*(1.0-sprint);',
        ' float aim=clamp(aAnim4.w,0.0,1.0);',
        ' float ph=aAnim.x*6.2831853;',
-       ' float A=min(0.46*(1.0-exp(-1.15*walk))+0.03*sprint,0.42);',
+       ' float A=min(0.42*(1.0-exp(-1.15*walk))+0.03*sprint,0.40);',
        ' float stanceF=mix(0.55,0.34,sprint);',
-       ' float dropAmp=(0.80-sqrt(max(0.64-A*A,0.01)))*0.26*',
-       '   (1.0+0.6*sprint);',
-       ' float drop=dropAmp*(0.5+0.5*cos(ph*2.0));',
+       /* Pelvis drop solved from BOTH feet: the pelvis lowers by
+          exactly the amount that keeps each planted sole on the
+          ground through stance (leg length 0.80, foot offset
+          footZ). The old fixed 26% drop left the striking sole
+          4-8 cm in the air — the floating look. Now the stance
+          sole stays within ~0.5 cm of the ground at strike,
+          mid-stance and toe-off, at walk, sprint and burst. */
+       ' float dropNeed=0.0;',
+       ' float uL=fract(aAnim.x);',
+       ' if(uL<stanceF){ float fzL=A*(1.0-2.0*uL/stanceF);',
+       '   dropNeed=max(dropNeed,0.80-sqrt(max(0.64-fzL*fzL,0.01))); }',
+       ' float uR=fract(aAnim.x+0.5);',
+       ' if(uR<stanceF){ float fzR=A*(1.0-2.0*uR/stanceF);',
+       '   dropNeed=max(dropNeed,0.80-sqrt(max(0.64-fzR*fzR,0.01))); }',
+       ' float drop=dropNeed*(1.0-0.05*sprint);',
        ' float legW=aRegion.w;',
        ' if(legW>0.001){',
        '   float u=fract(aAnim.x+(side<0.0?0.0:0.5));',
@@ -32454,16 +32653,16 @@ function speciesShader(mat,species){
        '     ankY=hipY-legVert+toeH*(1.0-v)+lift;',
        '   }',
        '   if(walk<0.02){ footZ*=walk/0.02;',
-       '     ankY=mix(-0.875,ankY,walk/0.02); }',
+       '     ankY=mix(-0.88,ankY,walk/0.02); }',
        '   float dy=ankY-hipY;',
        '   float d=min(sqrt(dy*dy+footZ*footZ),0.799);',
        '   float alpha=atan(footZ,-dy);',
        '   float beta=acos(clamp(d/0.80,-1.0,1.0));',
        '   float thigh=alpha+beta;',
        '   float knee=3.14159265-acos(clamp((0.32-d*d)/0.32,-1.0,1.0));',
-       '   float toePitch=(u>stanceF*0.72&&u<stanceF*1.22)?',
-       '     0.38*sin(clamp((u-stanceF*0.72)/(stanceF*0.5),0.0,1.0)*',
-       '     3.14159265)*walk:0.0;',
+       '   float toePitch=(u>stanceF*0.78&&u<stanceF*1.22)?',
+       '     0.30*sin(clamp((u-stanceF*0.78)/(stanceF*0.44),0.0,1.0)*',
+       '     3.14159265)*min(walk,1.0):0.0;',
        '   float ankAng=(thigh-knee)*0.92+toePitch;',
        '   vec3 footP=p;',
        '   float footW=aRegion2.w*(1.0-smoothstep(-0.90,-0.72,p.y));',
@@ -32482,6 +32681,16 @@ function speciesShader(mat,species){
        '   narrow=narrow*narrow*(3.0-2.0*narrow);',
        '   p.x-=side*0.026*legBlend*narrow;',
        '   n=mix(n,pgRotX(n,-thigh),legBlend*0.7); }',
+       /* FIST FIGHT (aAnim5, free on the human): x = punch pose
+          (-1 wound up at the cheek, +1 full extension), y = side
+          (-1 left / +1 right), z = guard (both fists up when the
+          revolver is empty), w = stagger when punched. */
+       ' float punch=clamp(aAnim5.x,-1.0,1.0);',
+       ' float pSide=aAnim5.y<0.0?-1.0:1.0;',
+       ' float guard=clamp(aAnim5.z,0.0,1.0);',
+       ' float stagger=clamp(aAnim5.w,0.0,1.0);',
+       ' float pExt=clamp(punch,0.0,1.0);',
+       ' float pWind=clamp(-punch,0.0,1.0);',
        ' float armW=aRegion.z;',
        ' if(armW>0.001){',
        /* arms hang at the sides and swing opposite the same-side
@@ -32507,6 +32716,24 @@ function speciesShader(mat,species){
        '   }else{',
        '     upper*=1.0-0.45*phone;',
        '   }',
+       /* guard: both fists up at chin height, elbows tucked,
+          bouncing a little with the stride. The punching arm
+          winds back to the cheek, then drives out to full
+          extension; the off hand stays at the chin and pulls
+          back a touch as the punch lands. */
+       '   upper=mix(upper,-0.62+sin(ph)*0.035*min(walk,1.0),guard);',
+       '   elbow=mix(elbow,-2.12,guard);',
+       '   if(side==pSide){',
+       '     upper=mix(upper,-0.16,pWind);',
+       '     elbow=mix(elbow,-2.55,pWind);',
+       '     upper=mix(upper,-1.44,pExt);',
+       '     elbow=mix(elbow,-0.05,pExt);',
+       '   }else{',
+       '     upper=mix(upper,-0.44,pExt*0.55);',
+       '     elbow=mix(elbow,-2.32,pExt*0.55);',
+       '   }',
+       '   upper+=0.55*stagger;',
+       '   elbow=mix(elbow,-0.7,stagger*0.6);',
        '   vec3 foreP=p;',
        '   if(aRegion2.x>0.001){',
        '     vec3 ep=vec3(side*0.30,0.18,-0.02);',
@@ -32514,6 +32741,14 @@ function speciesShader(mat,species){
        '   vec3 sp2=vec3(side*0.265,0.50,-0.02);',
        '   vec3 ap=pgRotX(foreP-sp2,upper)+sp2;',
        '   if(side>0.0) ap=mix(ap,pgRotZ(ap-sp2,0.30*phone)+sp2,phone);',
+       /* the fist drives toward the centre line and the shoulder
+          rolls through behind it, more the further down the arm */
+       '   float armDepth=clamp((0.50-p.y)/0.75,0.0,1.0);',
+       '   if(side==pSide){',
+       '     ap.x-=side*0.085*pExt*armDepth;',
+       '     ap.z+=0.075*pExt*armDepth;',
+       '     ap.y+=0.030*pExt*armDepth;',
+       '   }',
        '   ap.y-=drop;',
        '   p=mix(p,ap,armW);',
        '   n=mix(n,pgRotX(n,upper),armW*0.7); }',
@@ -32523,10 +32758,15 @@ function speciesShader(mat,species){
           foot stays planted, the body never rotates over) */
        ' float torsoW=1.0-legW;',
        ' p.y-=drop*torsoW*(1.0-armW);',
+       ' p.y-=(0.035*pWind+0.018*pExt)*torsoW;',
        ' float yawT=-0.045*min(walk,1.2)*cos(ph);',
+       /* coil away on the windup, then twist the punching
+          shoulder through on the strike */
+       ' yawT+=(-0.40*pExt+0.24*pWind)*pSide;',
        ' vec3 tp=pgRotY(p-vec3(0.0,0.05,0.0),yawT)+vec3(0.0,0.05,0.0);',
        ' p=mix(p,tp,torsoW);',
        ' float lean=0.14*sprint+0.02*min(walk,1.2);',
+       ' lean+=0.17*pExt-0.04*pWind-0.34*stagger;',
        ' vec3 leanP=pgRotX(p-vec3(0.0,-0.08,0.0),lean)+',
        '   vec3(0.0,-0.08,0.0);',
        ' p=mix(p,leanP,torsoW);',
@@ -32559,7 +32799,7 @@ function speciesShader(mat,species){
        '     footZ=-A*cos(3.14159265*v);',
        '     lift=(0.05+0.06*walk)*pow(sin(3.14159265*v),0.9); }',
        '   float ang=atan(footZ,0.34);',
-       '   ang=mix(ang,0.85,slide);',
+       '   ang=mix(ang,0.62,slide);',
        '   vec3 piv=vec3(side*0.13,-0.62,0.02);',
        '   vec3 lp=pgRotX(p-piv,-ang)+piv;',
        '   lp.y+=lift*(1.0-slide);',
@@ -32580,7 +32820,7 @@ function speciesShader(mat,species){
     }
   }
   mat.onBeforeCompile=function(shader){
-    var objVary=(species==='cat'||species==='human');
+    var objVary=(species!=='pigeon');
     shader.vertexShader=[
       (objVary?
         'varying vec3 vObjPos;\nvarying vec4 vRegionW;\n':''),
@@ -32646,39 +32886,38 @@ function speciesShader(mat,species){
        '  float shade=1.0-covert*covertEdge*0.44+covert*covertHi*0.17',
        '    -flight*sep*0.58-flight*(1.0-c)*0.16+flight*(1.0-sep)*0.07;',
        '  shade*=0.93+0.14*barb*flight;',
-       '  float wgt=wingW*smoothstep(0.22,0.70,wingW);',
+       '  float wgt=wingW*smoothstep(0.22,0.70,wingW)*(1.0-open*0.65);',
        '  diffuseColor.rgb*=mix(1.0,shade,wgt);',
        (species==='pigeon'?
        '  float tip=smoothstep(0.50,0.95,s)*smoothstep(0.48,0.04,c);'+
        '  diffuseColor.rgb=mix(diffuseColor.rgb,'+
-       '    diffuseColor.rgb*vec3(0.30,0.32,0.37),tip*0.55*max(open,0.30)*wgt);'+
-       '  if(open>0.35&&s>0.28&&c<0.17){'+
-       '    float slot=fract(s*15.0-c*2.2);'+
-       '    float notch=(1.0-c/0.17)*smoothstep(0.28,0.72,s);'+
-       '    if(slot>0.37&&slot<0.63&&notch>0.40) discard; }'
-       :''),
+       '    diffuseColor.rgb*vec3(0.30,0.32,0.37),tip*0.40*wgt*(1.0-open));'
+       :
+       /* rooster primaries separate into real slots as the wing
+          opens, tips darkening — not a solid orange board */
+       '  float rtip=smoothstep(0.45,0.95,s)*smoothstep(0.50,0.05,c);'+
+       '  diffuseColor.rgb=mix(diffuseColor.rgb,'+
+       '    diffuseColor.rgb*vec3(0.42,0.36,0.34),rtip*0.55*wgt);'+
+       '  float slot=smoothstep(0.55,0.85,s)*smoothstep(0.42,0.12,c)*open;'+
+       '  if(slot>0.45&&sep>0.62) diffuseColor.rgb*=0.55;'),
        '  if(!gl_FrontFacing) diffuseColor.rgb*=0.90;',
        ' }',
        '}'
       ].join('\n');
     }
-    /* REAL CAT FUR: keep the Bengal rosettes, grade the neon
-       green eyes to amber, add fine fur grain so the coat reads
-       as hair, not paint. HUMAN: fabric/denim weave + skin
-       warmth over the real texture, same anti-painting grain. */
-    var skinFrag=(species==='cat'||species==='human')?[
-      '{ vec3 op=vObjPos;',
-      '  vec3 cc=diffuseColor.rgb;',
-      '  vec3 scell=floor(op*vec3(64.0,64.0,48.0));',
-      '  float sh=fract(sin(dot(scell,',
-      '    vec3(26.651,57.31,19.17)))*24634.6345);',
-      (species==='cat'?
+    /* REAL SURFACES, not paint, on every character: cat fur
+       grain + amber eyes, human fabric/denim weave, tortoise
+       scute grain, rabbit fur streaks, rooster feather scallops
+       + red comb, penguin feather rows — all over the real
+       authored textures, kept subtle. */
+    var skinBody={
+      cat:
       '  float gdom=smoothstep(0.06,0.28,cc.g-max(cc.r,cc.b));'+
       '  cc=mix(cc,vec3(cc.g*0.88,cc.g*0.64,cc.g*0.26),gdom*0.88);'+
       '  cc*=vec3(1.03,1.0,0.96);'+
       '  cc*=0.94+0.12*sh;'+
-      '  cc*=1.0+0.018*sin(op.z*150.0+op.x*36.0);'
-      :
+      '  cc*=1.0+0.018*sin(op.z*150.0+op.x*36.0);',
+      human:
       '  cc*=0.992+0.016*sh;'+
       '  float weave=sin(op.x*230.0)*sin(op.y*230.0);'+
       '  float denim=smoothstep(0.04,0.16,cc.b-cc.r);'+
@@ -32696,7 +32935,61 @@ function speciesShader(mat,species){
       '  cc=mix(cc,vec3(lum*0.16,lum*0.15,lum*0.17),shoeW);'+
       '  float skinW=smoothstep(0.45,0.62,op.y)*'+
       '    smoothstep(0.02,0.10,cc.r-cc.b);'+
-      '  cc=mix(cc,cc*vec3(1.05,0.99,0.95),skinW);'),
+      '  cc=mix(cc,cc*vec3(1.05,0.99,0.95),skinW);'+
+      /* hair keeps a soft sheen instead of a flat dark cap */
+      '  float hairW=smoothstep(0.74,0.86,op.y)*'+
+      '    (1.0-smoothstep(0.10,0.22,lum));'+
+      '  cc=mix(cc,cc*vec3(1.12,1.05,1.0)+vec3(0.012,0.010,0.008),hairW);',
+      tortoise:
+      /* shell scutes + scaly legs: fine grain, warm grade, the
+         pale shell no longer blows out to flat cream */
+      '  cc*=vec3(1.02,0.99,0.94);'+
+      '  cc*=0.93+0.13*sh;'+
+      '  float scute=sin(op.x*46.0+op.z*30.0)*sin(op.z*52.0-op.x*22.0);'+
+      '  cc*=1.0+scute*0.022*smoothstep(-0.05,0.25,op.y);'+
+      '  cc*=1.0+0.03*sin(op.y*120.0+op.x*60.0)*'+
+      '    (1.0-smoothstep(-0.35,-0.10,op.y));',
+      rabbit:
+      /* directional fur streaks along the body, warmer grey,
+         pink kept in the inner ear */
+      '  cc*=vec3(1.03,1.0,0.97);'+
+      '  cc*=0.94+0.11*sh;'+
+      '  cc*=1.0+0.028*sin(op.z*170.0+op.x*44.0+sh*9.0);'+
+      '  float earIn=smoothstep(0.42,0.60,op.y)*'+
+      '    smoothstep(0.30,0.48,op.z)*smoothstep(0.02,0.10,cc.r-cc.b);'+
+      '  cc=mix(cc,cc*vec3(1.10,0.92,0.90),earIn*0.7);',
+      rooster:
+      /* layered hackle/body feather scallops, comb and wattle
+         kept a living red, legs scaly yellow */
+      '  cc*=0.94+0.11*sh;'+
+      '  float scal=sin(op.y*58.0+op.z*26.0+abs(op.x)*34.0);'+
+      '  cc*=1.0+scal*0.030*(1.0-smoothstep(0.30,0.55,op.y));'+
+      '  float redW=smoothstep(0.10,0.30,cc.r-max(cc.g,cc.b));'+
+      '  cc=mix(cc,cc*vec3(1.14,0.88,0.90),redW*0.8);'+
+      '  cc*=1.0+0.035*sin(op.y*150.0)*'+
+      '    (1.0-smoothstep(-0.55,-0.35,op.y));',
+      penguin:
+      /* dense feather rows on the white belly, blue-black back
+         with a soft sheen, orange ear patches kept rich */
+      '  cc*=0.96+0.07*sh;'+
+      '  float rows=sin(op.y*95.0+abs(op.x)*28.0);'+
+      '  float belly=smoothstep(0.05,0.30,op.z)*'+
+      '    smoothstep(0.35,0.60,cc.r);'+
+      '  cc*=1.0+rows*0.020*belly;'+
+      '  float backW=(1.0-smoothstep(0.10,0.30,cc.r))*'+
+      '    (1.0-smoothstep(0.05,0.30,op.z));'+
+      '  cc=mix(cc,cc*vec3(0.92,1.0,1.14)+vec3(0.004,0.008,0.016),backW);'+
+      '  float orgW=smoothstep(0.08,0.25,cc.r-cc.b)*'+
+      '    smoothstep(0.35,0.60,op.y);'+
+      '  cc=mix(cc,cc*vec3(1.12,0.98,0.82),orgW*0.8);'
+    }[species];
+    var skinFrag=skinBody?[
+      '{ vec3 op=vObjPos;',
+      '  vec3 cc=diffuseColor.rgb;',
+      '  vec3 scell=floor(op*vec3(64.0,64.0,48.0));',
+      '  float sh=fract(sin(dot(scell,',
+      '    vec3(26.651,57.31,19.17)))*24634.6345);',
+      skinBody,
       '  diffuseColor.rgb=cc; }\n'
     ].join('\n'):'';
     shader.fragmentShader=frag+shader.fragmentShader.replace(
@@ -32704,7 +32997,7 @@ function speciesShader(mat,species){
       '#include <color_fragment>\n diffuseColor.rgb*=vTint;\n'+
       skinFrag+feather);
   };
-  mat.customProgramCacheKey=function(){ return 'animal-'+species+'-v8'; };
+  mat.customProgramCacheKey=function(){ return 'animal-'+species+'-v12'; };
   return mat;
 }
 function pigeonShader(mat){ return speciesShader(mat,'pigeon'); }
@@ -32781,10 +33074,19 @@ function syncModelInstance(parts,st){
   _pgEuler.set(st.rigRotX||0,st.yaw,st.rigRotZ||0,'YXZ');
   _pgQuat.setFromEuler(_pgEuler);
   /* the model origin is its body centre; the ground offset rotates
-     with the rig so shell-rolling and the death roll pivot around
+     with the rig so the death roll pivots around
      the body, not around the feet */
   var groundOff=(-def.mins[1]*def.scale[1]+(st.rigY||0))*base;
   _pgOff.set(0,groundOff,0).applyQuaternion(_pgQuat);
+  /* Death roll: rotating the ground offset swung the body ~1.2 m
+     sideways and sank it below the floor. As deadAmt rises, cancel
+     the sideways swing and lift the body centre to lying height,
+     so the corpse settles on the ground where it fell. */
+  var deadK=clamp(st.deadAmt||0,0,1);
+  if(deadK>0){
+    _pgOff.x*=1-deadK; _pgOff.z*=1-deadK;
+    _pgOff.y+=deadK*def.scale[1]*0.12*base;
+  }
   _pgPos.set(st.x+_pgOff.x,st.y+_pgOff.y,st.z+_pgOff.z);
   _pgScale.set(base*def.scale[0]*(st.rigScaleX||1),
                base*def.scale[1]*(st.rigScaleY||1),
@@ -32794,6 +33096,339 @@ function syncModelInstance(parts,st){
   model.mesh.instanceMatrix.needsUpdate=true;
 }
 function syncPigeonInstance(parts,st){ syncModelInstance(parts,st); }
+
+/* REAL FEATHERED PIGEON WINGS: when a pigeon opens its wings the
+   spread wing is built from individual feathers — 21 flight
+   feathers (secondaries + slotted primaries) under rows of greater
+   / median / lesser / marginal coverts, alula and scapulars, each
+   feather a cambered, asymmetric-vane shape with a barb-striped
+   texture, pale shaft, slate-grey colouring, dark primary tips and
+   the two black wing bars across the coverts. Shoulder, elbow and
+   wrist groups articulate the flap: the hand folds and sweeps back
+   on the upstroke, everything extends and pronates on the
+   downstroke, and the whole wing Z-folds against the flank as it
+   closes. Folded (walking) the model's own neat folded wing shows
+   and these feathers are hidden; the shader tucks the flank panel
+   into a shoulder mound as the feathered wing unfolds, so the wing
+   never reads as a solid board. Geometries are built once and
+   shared by every pigeon; only flying birds draw them. */
+var PIGEON_WING=null;
+var ROOSTER_WING=null;
+function pgSstepJS(a,b,x){
+  var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t);
+}
+function pigeonFeatherTexture(){
+  var cv=document.createElement('canvas'); cv.width=256; cv.height=512;
+  var g=cv.getContext('2d');
+  /* canvas top = feather tip (v=1), bottom = quill base */
+  var grad=g.createLinearGradient(0,0,0,512);
+  grad.addColorStop(0,'#878f98');
+  grad.addColorStop(0.22,'#c3c9d0');
+  grad.addColorStop(0.55,'#eceef0');
+  grad.addColorStop(1,'#d3d8dd');
+  g.fillStyle=grad; g.fillRect(0,0,256,512);
+  /* barbs: fine diagonal lines running from the shaft out toward
+     the tip, dark with a pale companion line — real feather grain */
+  g.lineWidth=2;
+  for(var y=-40;y<560;y+=7){
+    g.strokeStyle='rgba(48,56,66,0.30)';
+    g.beginPath(); g.moveTo(128,y); g.lineTo(2,y-74); g.stroke();
+    g.beginPath(); g.moveTo(128,y); g.lineTo(254,y-74); g.stroke();
+    g.strokeStyle='rgba(255,255,255,0.20)';
+    g.beginPath(); g.moveTo(128,y+3); g.lineTo(2,y-71); g.stroke();
+    g.beginPath(); g.moveTo(128,y+3); g.lineTo(254,y-71); g.stroke();
+  }
+  /* faint growth bars across the vane */
+  for(var gy=20;gy<512;gy+=34){
+    g.fillStyle='rgba(70,80,92,0.07)';
+    g.fillRect(0,gy,256,9);
+  }
+  /* vane edges a touch darker and worn */
+  var eg=g.createLinearGradient(0,0,256,0);
+  eg.addColorStop(0,'rgba(28,34,42,0.38)');
+  eg.addColorStop(0.16,'rgba(28,34,42,0)');
+  eg.addColorStop(0.84,'rgba(28,34,42,0)');
+  eg.addColorStop(1,'rgba(28,34,42,0.38)');
+  g.fillStyle=eg; g.fillRect(0,0,256,512);
+  /* pale central shaft, thick at the quill, hairline at the tip */
+  g.fillStyle='rgba(244,240,230,0.92)';
+  g.beginPath();
+  g.moveTo(124,512); g.lineTo(127,26); g.lineTo(129,26);
+  g.lineTo(132,512); g.closePath(); g.fill();
+  g.fillStyle='rgba(60,66,74,0.35)';
+  g.fillRect(132,60,2,452);
+  var tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=4;
+  return tex;
+}
+function buildPigeonWingGeometries(){
+  if(PIGEON_WING) return PIGEON_WING;
+  var mat=new THREE.MeshStandardMaterial({
+    map:pigeonFeatherTexture(),vertexColors:true,
+    roughness:0.92,metalness:0.0,side:THREE.DoubleSide});
+  /* pale underwing, like a real pigeon seen from below */
+  mat.onBeforeCompile=function(shader){
+    shader.fragmentShader=shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\n'+
+      ' if(!gl_FrontFacing) diffuseColor.rgb='+
+      'mix(diffuseColor.rgb,vec3(0.27,0.31,0.37),0.62);');
+  };
+  mat.customProgramCacheKey=function(){ return 'pigeon-feather-wing'; };
+  var pivots=[{s:0.07,z:0.05,y:0.545},
+              {s:0.26,z:0.035,y:0.555},
+              {s:0.365,z:0.04,y:0.555}];
+  var buckets={};
+  function bucket(side,seg){
+    var k=side+'_'+seg;
+    if(!buckets[k]) buckets[k]={pos:[],col:[],uv:[],idx:[]};
+    return buckets[k];
+  }
+  function colArr(hex){
+    var c=new THREE.Color(hex); return [c.r,c.g,c.b];
+  }
+  function segFor(s){ return s<0.24?0:(s<0.345?1:2); }
+  /* one feather: base at (baseS,baseZ) in wing planform coords
+     (s = span out from the body, z = forward), pointing back and
+     out at phi degrees from straight-back; narrow leading vane,
+     wide trailing vane, cambered, rounded tip */
+  function addFeather(side,o){
+    var seg=(o.seg!==undefined)?o.seg:segFor(o.baseS);
+    var b=bucket(side,seg), piv=pivots[seg];
+    var phi=o.phi*Math.PI/180;
+    var ds=Math.sin(phi), dz=-Math.cos(phi);
+    var ps=Math.cos(phi), pz=Math.sin(phi);
+    var rows=9, cols=5, start=b.pos.length/3;
+    var bc=colArr(o.baseCol), tc=colArr(o.tipCol),
+        kc=colArr(o.barCol||0x232830);
+    for(var r=0;r<rows;r++){
+      var v=r/(rows-1);
+      var prof=(0.30+0.70*pgSstepJS(0,0.35,v))*
+        (1-0.90*Math.pow(pgSstepJS(0.70,1.0,v),1.4));
+      for(var c=0;c<cols;c++){
+        var u=c/(cols-1)*2-1;
+        var off=(u>=0?u*0.38:u*0.62)*o.wid*prof;
+        var along=v*o.len*(1-0.20*u*u*Math.pow(v,3));
+        var s=o.baseS+ds*along+ps*off;
+        var z=o.baseZ+dz*along+pz*off;
+        var y=o.y+(o.camber||0.012)*(1-u*u)*
+          Math.sin(Math.PI*Math.min(v*1.12,1))-
+          (o.droop||0.02)*v*v+u*(o.tilt||0);
+        b.pos.push(side*(s-piv.s),y-piv.y,z-piv.z);
+        var tt=pgSstepJS(0.5,1.0,v);
+        var cr=lerp(bc[0],tc[0],tt),
+            cg=lerp(bc[1],tc[1],tt),
+            cb=lerp(bc[2],tc[2],tt);
+        if(o.barAt){
+          var gg=Math.exp(-Math.pow((v-o.barAt)/0.095,2))*
+            (o.barStrength||0.85);
+          cr=lerp(cr,kc[0],gg); cg=lerp(cg,kc[1],gg);
+          cb=lerp(cb,kc[2],gg);
+        }
+        var shaft=Math.exp(-Math.pow(u/0.16,2))*0.08*(1-v*0.5);
+        b.col.push(Math.min(cr+shaft,1),Math.min(cg+shaft,1),
+                   Math.min(cb+shaft,1));
+        b.uv.push((u+1)/2,v);
+      }
+    }
+    for(var r2=0;r2<rows-1;r2++) for(var c2=0;c2<cols-1;c2++){
+      var a=start+r2*cols+c2;
+      if(side>0) b.idx.push(a,a+1,a+cols, a+1,a+cols+1,a+cols);
+      else b.idx.push(a,a+cols,a+1, a+1,a+cols,a+cols+1);
+    }
+  }
+  var tipCols=[0x5b6572,0x4a525e,0x39414c,0x2b313a];
+  [-1,1].forEach(function(side){
+    var i,t,phi,L,tipS,tipZ,baseS,baseZ,ds,dz,ps,pz;
+    /* flight feathers: secondaries along the forearm sweeping
+       back, primaries fanning out to a rounded, slotted tip */
+    for(i=0;i<21;i++){
+      t=i/20;
+      tipS=0.15+0.60*Math.pow(Math.sin(t*Math.PI/2),0.9);
+      tipZ=-0.38+0.24*Math.pow(t,2.2)-0.07*Math.sin(t*Math.PI);
+      phi=6+58*Math.pow(t,1.2);
+      L=0.36+0.13*Math.sin(t*Math.PI*0.85);
+      ds=Math.sin(phi*Math.PI/180); dz=-Math.cos(phi*Math.PI/180);
+      ps=Math.cos(phi*Math.PI/180); pz=Math.sin(phi*Math.PI/180);
+      baseS=tipS-ds*L; baseZ=tipZ-dz*L;
+      var wid=0.088-0.020*t-(t>0.75?(t-0.75)*0.09:0);
+      var y=0.545+(1-t)*0.005;
+      addFeather(side,{baseS:baseS,baseZ:baseZ,phi:phi,len:L,
+        wid:wid,y:y,camber:0.014,droop:0.028,tilt:0.006+0.010*t,
+        baseCol:(i%2?0x76818e:0x6e7987),
+        tipCol:tipCols[Math.min(3,Math.floor(t*4))]});
+      /* greater coverts over the flight-feather bases — their
+         black tips form the rear wing bar on the inner wing */
+      addFeather(side,{baseS:baseS+ps*0.040-ds*0.035,
+        baseZ:baseZ+pz*0.040-dz*0.035,phi:phi*0.96,len:L*0.60,
+        wid:wid*1.10,y:y+0.007,camber:0.016,droop:0.016,
+        tilt:0.005+0.008*t,baseCol:0x7d8794,tipCol:0x6e7987,
+        barAt:0.88,barStrength:1.0*(1-pgSstepJS(0.50,0.78,t))});
+      /* median coverts — black tips form the front wing bar */
+      addFeather(side,{baseS:baseS+ps*0.075-ds*0.055,
+        baseZ:baseZ+pz*0.075-dz*0.055,phi:phi*0.90,len:L*0.40,
+        wid:wid*1.12,y:y+0.013,camber:0.018,droop:0.010,
+        tilt:0.004+0.006*t,baseCol:0x828d9a,tipCol:0x76818e,
+        barAt:0.86,barStrength:0.95*(1-pgSstepJS(0.45,0.72,t))});
+    }
+    /* tertials filling the trailing edge against the body */
+    for(i=0;i<3;i++)
+      addFeather(side,{baseS:0.045+i*0.03,baseZ:0.03,phi:4+i*5,
+        len:0.42,wid:0.085,y:0.550,camber:0.014,droop:0.024,
+        baseCol:0x7d8794,tipCol:0x4a525e,seg:0});
+    /* lesser coverts: small scalloped feathers toward the
+       leading edge */
+    for(i=0;i<14;i++){
+      t=i/13;
+      addFeather(side,{baseS:0.09+0.40*t,
+        baseZ:0.145-0.085*Math.pow(t,1.2),phi:18+38*t,
+        len:0.16-0.04*t,wid:0.075,y:0.566,camber:0.018,
+        droop:0.008,baseCol:(i%2?0x85919f:0x7d8794),
+        tipCol:0x76818e});
+    }
+    /* marginal coverts along the leading edge itself */
+    for(i=0;i<12;i++){
+      t=i/11;
+      addFeather(side,{baseS:0.07+0.46*t,
+        baseZ:0.175-0.115*Math.pow(t,1.25),phi:30+45*t,
+        len:0.105-0.02*t,wid:0.060,y:0.570,camber:0.016,
+        droop:0.006,baseCol:0x79838f,tipCol:0x667384});
+    }
+    /* alula: the little thumb-wing at the wrist */
+    var alulaPhi=[55,68,80], alulaLen=[0.12,0.11,0.095];
+    for(i=0;i<3;i++)
+      addFeather(side,{baseS:0.375,baseZ:0.085,phi:alulaPhi[i],
+        len:alulaLen[i],wid:0.045,y:0.568,camber:0.012,
+        droop:0.010,baseCol:0x788493,tipCol:0x39414c,seg:2});
+    /* scapulars sweeping from the shoulder over the wing root */
+    for(i=0;i<6;i++)
+      addFeather(side,{baseS:0.015+i*0.022,baseZ:0.10-i*0.028,
+        phi:6+i*4,len:0.30-i*0.012,wid:0.090,y:0.562+i*0.0015,
+        camber:0.016,droop:0.018,baseCol:0x7d8794,
+        tipCol:0x788493,seg:0});
+  });
+  var geo={};
+  Object.keys(buckets).forEach(function(k){
+    var b=buckets[k], g=new THREE.BufferGeometry();
+    g.setAttribute('position',
+      new THREE.Float32BufferAttribute(b.pos,3));
+    g.setAttribute('color',
+      new THREE.Float32BufferAttribute(b.col,3));
+    g.setAttribute('uv',
+      new THREE.Float32BufferAttribute(b.uv,2));
+    g.setIndex(b.idx);
+    g.computeVertexNormals();
+    geo[k]=g;
+  });
+  PIGEON_WING={mat:mat,pivots:pivots,geo:geo};
+  return PIGEON_WING;
+}
+/* Rooster wings: the same individual-feather construction as the
+   pigeon (21 flight feathers + covert rows, shoulder/elbow/wrist
+   articulation), scaled up for the bigger bird and recoloured to
+   copper-gold hackle tones with dark brown flight-feather tips.
+   Folded, the model's own wing shows and these hide; the shader
+   tucks the flank panel into a shoulder mound as they unfold. */
+function buildRoosterWingGeometries(){
+  if(ROOSTER_WING) return ROOSTER_WING;
+  var base=buildPigeonWingGeometries();
+  var mat=new THREE.MeshStandardMaterial({
+    map:base.mat.map,vertexColors:true,
+    roughness:0.92,metalness:0.0,side:THREE.DoubleSide});
+  mat.onBeforeCompile=function(shader){
+    shader.fragmentShader=shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\n'+
+      ' if(!gl_FrontFacing) diffuseColor.rgb='+
+      'mix(diffuseColor.rgb,vec3(0.30,0.17,0.08),0.62);');
+  };
+  mat.customProgramCacheKey=function(){ return 'rooster-feather-wing'; };
+  var pivots=base.pivots.map(function(pv){
+    return {s:pv.s*1.18+0.075,z:pv.z*1.12,y:0.80+(pv.y-0.545)*1.15};
+  });
+  var geo={};
+  Object.keys(base.geo).forEach(function(k){
+    var g=base.geo[k].clone();
+    var side=k.charAt(0)==='-'?-1:1;
+    var pos=g.attributes.position, col=g.attributes.color;
+    for(var i=0;i<pos.count;i++){
+      pos.setXYZ(i,pos.getX(i)*1.18+side*0.075,
+        pos.getY(i)*1.15,pos.getZ(i)*1.12);
+      var lum=(col.getX(i)+col.getY(i)+col.getZ(i))/3;
+      var t=clamp(lum*1.75,0,1);
+      var dark=[0.16,0.08,0.04],mid=[0.55,0.26,0.07],gold=[0.98,0.58,0.17];
+      var a=t<0.5?dark:mid, b=t<0.5?mid:gold, u=t<0.5?t*2:(t-0.5)*2;
+      col.setXYZ(i,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,
+        a[2]+(b[2]-a[2])*u);
+    }
+    pos.needsUpdate=true; col.needsUpdate=true;
+    g.computeVertexNormals();
+    geo[k]=g;
+  });
+  ROOSTER_WING={mat:mat,pivots:pivots,geo:geo};
+  return ROOSTER_WING;
+}
+function buildFeatherWings(rig,kind){
+  var W=kind==='rooster'?buildRoosterWingGeometries():
+    buildPigeonWingGeometries(), wings=[];
+  [-1,1].forEach(function(side){
+    var shoulder=new THREE.Group();
+    shoulder.position.set(side*W.pivots[0].s,W.pivots[0].y,
+      W.pivots[0].z);
+    shoulder.rotation.order='YXZ';
+    var elbow=new THREE.Group();
+    elbow.position.set(side*(W.pivots[1].s-W.pivots[0].s),
+      W.pivots[1].y-W.pivots[0].y,W.pivots[1].z-W.pivots[0].z);
+    elbow.rotation.order='YXZ';
+    var wrist=new THREE.Group();
+    wrist.position.set(side*(W.pivots[2].s-W.pivots[1].s),
+      W.pivots[2].y-W.pivots[1].y,W.pivots[2].z-W.pivots[1].z);
+    wrist.rotation.order='YXZ';
+    [[shoulder,0],[elbow,1],[wrist,2]].forEach(function(pair){
+      var mesh=new THREE.Mesh(W.geo[side+'_'+pair[1]],W.mat);
+      mesh.castShadow=true;
+      mesh.frustumCulled=false;
+      pair[0].add(mesh);
+    });
+    elbow.add(wrist);
+    shoulder.add(elbow);
+    shoulder.visible=false;
+    rig.add(shoulder);
+    wings.push({side:side,shoulder:shoulder,elbow:elbow,
+      wrist:wrist});
+  });
+  return wings;
+}
+/* Pose the feathered wings from the same wingOpen / wingAngle the
+   shader uses. flap > 0 is the upstroke (hand folds, sweeps back,
+   primaries slot), flap < 0 the downstroke (fully extended,
+   pronated); flapVel drives the wing twist through the stroke. */
+function poseFeatherWings(parts,open,flap,flapVel){
+  if(!parts||!parts.featherWings) return;
+  var oe=clamp(open,0,1); oe=oe*oe*(3-2*oe);
+  var fold=1-oe;
+  var up=clamp(flap,0,1)*oe, down=clamp(-flap,0,1)*oe;
+  var twist=clamp(-(flapVel||0)*0.16,-0.38,0.38)*oe;
+  parts.featherWings.forEach(function(w){
+    var side=w.side;
+    w.shoulder.visible=open>0.02;
+    if(!w.shoulder.visible) return;
+    w.shoulder.rotation.z=side*(flap*0.92*oe-0.62*fold+0.05*oe);
+    w.shoulder.rotation.y=side*(1.12*fold-0.03*oe+0.10*up);
+    w.shoulder.rotation.x=0.05*oe+twist*0.45+0.25*fold;
+    w.elbow.rotation.z=side*(-0.16*oe-0.20*fold+0.52*up-0.06*down);
+    w.elbow.rotation.y=side*(-1.78*fold-0.38*up+0.04*oe);
+    w.elbow.rotation.x=twist*0.35;
+    w.wrist.rotation.z=side*(0.12*oe-0.10*fold+0.72*up-0.10*down);
+    w.wrist.rotation.y=side*(1.92*fold-0.58*up-0.02*oe);
+    w.wrist.rotation.x=twist*0.85;
+  });
+}
+
+function posePigeonWings(parts,open,flap,flapVel){
+  poseFeatherWings(parts,open,flap,flapVel);
+}
 
 /* One builder for every species: the visible animal is the real
    instanced mesh; these groups are the animation rig the game
@@ -32824,7 +33459,7 @@ function buildModelAnimal(species){
   if(def.gunScale) ex.gun.scale.setScalar(def.gunScale);
   ex.marker.position.y=def.markerY; ex.markerGlow.position.y=def.markerY;
   ex.markerGlow.scale.set(0.85,0.85,1);
-  ex.blob.position.y=0.015;
+  ex.blob.position.y=0.045; ex.blob.renderOrder=2;
   ex.blob.scale.set(def.blob[0],def.blob[1],def.blob[2]);
   /* human phone: a slim dark handset with a lit screen, shown only
      during the phone-check blend pose, held in the right hand */
@@ -32844,11 +33479,16 @@ function buildModelAnimal(species){
   phone.rotation.x=0.62; phone.rotation.z=0.10;
   phone.visible=false;
   rig.add(phone);
+  /* real feathered wings for the pigeon and rooster (hidden
+     while folded, individual feathers when open) */
+  var featherWings=(species==='pigeon'||species==='rooster')?
+    buildFeatherWings(rig,species):null;
   return {root:root,rig:rig,headGrp:headGrp,neck:neck,
     wingL:wingL,wingR:wingR,legBL:legBL,legBR:legBR,
     earL:earL,earR:earR,comb:comb,lowerBeak:lowerBeak,nose:nose,
     tail:tail,body:body,breast:breast,
     detail:detail,blob:ex.blob,gun:ex.gun,marker:ex.marker,
+    featherWings:featherWings,
     markerGlow:ex.markerGlow,markerY:def.markerY,rigY:0,phone:phone,
     headZ:def.headZ,headY:def.headY,
     species:species,slot:allocateModelSlot(species),
@@ -34324,12 +34964,12 @@ var SPECIES={
     banner:'Graze with the group. Dash after firing.'},
   rooster:{name:'ROOSTER',tag:'Proud strut and a tall sickle tail — scratch, cluck, crow, vanish.',
     meta:['FLAP ESCAPE','SCRATCH TO BLEND','GRAIN TRAP'],
-    moveFactor:1.05,walk:2.4,sprint:5.0,
+    moveFactor:0.72,walk:0.95,sprint:1.90,   /* calm proud strut: player walks 0.95, Shift hurries at 1.90, flock ambles ~0.72 - cadence = walk/stride ~1.7 cycles/s so each leg visibly swings and plants */
     escapeLabel:'FLAP',blendLabel:'SCRATCH',foodLabel:'GRAIN',barLabel:'FLAP',
     banner:'Scratch with the flock. Flap away after firing.'},
   cat:{name:'CAT',tag:'A Bengal cat in a crowd of identical cats — groom, pounce, vanish.',
     meta:['POUNCE DASH','GROOM TO BLEND','TUNA TRAP'],
-    moveFactor:1.05,walk:2.1,sprint:4.8,
+    moveFactor:0.85,walk:1.15,sprint:2.30,   /* smooth cat walk 1.15 (flock ~0.85), Shift trot 2.30 - diagonal pairs at ~2 cycles/s, paws plant instead of blurring */
     escapeLabel:'POUNCE',blendLabel:'GROOM',foodLabel:'TUNA',barLabel:'POUNCE',
     banner:'Walk with the group. Groom to blend in.'},
   penguin:{name:'PENGUIN',tag:'Waddles with the group — belly-slides away like a torpedo.',
@@ -34339,7 +34979,7 @@ var SPECIES={
     banner:'Waddle with the group. Slide after firing.'},
   human:{name:'HUMAN',tag:'A real man in a crowd of 36 identical people — check your phone, sprint away.',
     meta:['SPRINT BURST','PHONE BLEND','COFFEE TRAP'],
-    moveFactor:0.92,walk:1.02,sprint:2.95,   /* calm natural walk, a touch slower again; gait phase is distance-based, so feet stay planted at the slower speed */
+    moveFactor:0.86,walk:0.88,sprint:2.95,   /* calm natural walk, slower again (player 0.88, crowd 0.86); gait phase is distance-based and walkAmt scales with the new speed, so stride/cadence stay matched and feet plant without sliding; sprint burst (6.0) stays clearly faster */
     escapeLabel:'SPRINT',blendLabel:'PHONE',foodLabel:'COFFEE',barLabel:'SPRINT',
     banner:'Walk with the crowd. Check your phone to blend in.'}
 };
@@ -34410,6 +35050,9 @@ function rebuildFlockModels(){
       p.parts.root.position.copy(pos);
       p.parts.root.rotation.y=yaw;
       p.parts.rig.position.y=0;
+      if(p.parts.blob) p.parts.blob.visible=false;
+      p.parts.gun.visible=false;
+      p.parts.marker.visible=false; p.parts.markerGlow.visible=false;
       scene.add(p.parts.root);
     });
   }
@@ -34474,7 +35117,8 @@ function refreshAnimalButtons(){
       cpRow('<span class="key">↑</span> <span class="key">↓</span> '+
         '<span class="key">←</span> <span class="key">→</span>','Move')+
       cpRow('<span class="key">A</span> / <span class="key">D</span>','Look around')+
-      cpRow('<span class="key">SPACE</span>','Fire')+
+      cpRow('<span class="key">SPACE</span>',
+        selectedAnimal==='human'?'Fire / Punch (no bullets)':'Fire')+
       cpRow('<span class="key">F</span>',sp.escapeLabel.charAt(0)+
         sp.escapeLabel.slice(1).toLowerCase()+' escape')+
       cpRow('<span class="key">E</span>',sp.blendLabel.charAt(0)+
@@ -34502,7 +35146,7 @@ function addPerchedFor(map){
   if(map==='roof'){
     [0.16,0.3,0.47,0.63,0.82].forEach(function(t){
       var pos=wireCurve.getPoint(t);
-      spots.push({x:pos.x,y:pos.y-0.02,z:pos.z,
+      spots.push({x:pos.x,y:pos.y+0.005,z:pos.z,
         yaw:rand(-0.7,0.7)+(Math.random()<0.5?0:Math.PI)});
     });
   }else if(map==='forest') spots=forestPerchSpots;
@@ -34517,6 +35161,9 @@ function addPerchedFor(map){
     p.rig.position.y=0;
     p.root.visible=(currentMap===map)&&
       (currentAnimal==='pigeon'||currentAnimal==='rooster');
+    if(p.blob) p.blob.visible=false;
+    p.gun.visible=false;
+    p.marker.visible=false; p.markerGlow.visible=false;
     scene.add(p.root);
     perched.push({parts:p, baseY:q.y, phase:rand(0,7), flutter:0, map:map});
   });
@@ -34684,6 +35331,8 @@ function makeEntity(kind){
     displayT:0, displayCd:rand(7,18),
     aimX:0, aimZ:0, trackT:0, passiveT:0,
     ownerId:null, elimCount:0, intelCount:0, ammoLeft:6,
+    punchAge:-1, punchSide:1, punchPose:0, guardAmt:0, staggerT:0,
+    knockX:0, knockZ:0, lastPunchAt:0,
     netX:0, netY:0, netZ:0, netYaw:0, netSpeed:0, hasNet:false
   };
   parts.root.scale.setScalar(e.baseScale);
@@ -34800,7 +35449,7 @@ function startleFlock(origin, radius){
     if(e.kind==='agent' && d<radius+4){
       e.freezeT=Math.max(e.freezeT,rand(0.45,0.85));   /* duck, then react */
     }else if(currentAnimal==='tortoise' && d<radius+3){
-      e.hideT=rand(1.6,3.0); e.freezeT=Math.max(e.freezeT,rand(1.2,2.2));
+      e.hideT=rand(1.6,3.0); e.freezeT=Math.max(e.freezeT,e.hideT);
       any=true;
     }else if(currentAnimal==='cat' && d<radius+3){
       /* freeze with arched back and puffed tail where they stand */
@@ -34866,9 +35515,10 @@ var game={
   wanted:0, wantedSirenT:0, wantedCooling:false,
   cooT:3, shootCd:0, grainCd:0, bannerT:0, elapsed:0,
   flying:false, landing:false, stamina:100, flyCd:0, regenT:0,
-  hiding:false, rolling:false, rollT:0, rollCd:0,
+  hiding:false,
   flyVX:0, flyVZ:0, flyVY:0, bank:0, blendT:0, chirpT:4, flewOnce:false,
-  velX:0, velZ:0, flyAlt:3.4, landT:0
+  velX:0, velZ:0, flyAlt:3.4, landT:0, pounceT:0,
+  punchCd:0, punchSide:-1, camShake:0
 };
 var camYaw=0.6, camPitch=0.34;
 /* moveYaw is the movement basis, kept separate from camYaw (the
@@ -34911,6 +35561,26 @@ var keys={};
 var joy={active:false, id:null, x:0, y:0};
 var lookDrag={id:null, lx:0, ly:0, moved:0, t:0};
 
+var ammoPopupTimer=null;
+function showAmmoPopup(){
+  var el=$('ammoPopup'); if(!el) return;
+  el.classList.remove('show');
+  void el.offsetWidth;                 /* restart the pop animation */
+  el.classList.add('show');
+  if(ammoPopupTimer) clearTimeout(ammoPopupTimer);
+  ammoPopupTimer=setTimeout(function(){
+    el.classList.remove('show');
+  },1600);
+}
+/* +1 bullet for eliminating an enemy agent / another player,
+   capped at the revolver's 6. Innocent kills never call this. */
+function grantBullet(){
+  var before=game.ammo;
+  game.ammo=Math.min(6,game.ammo+1);
+  showAmmoPopup();
+  updateHUD(true);
+  return game.ammo>before;
+}
 function banner(text, kind, dur){
   var b=$('banner');
   b.textContent=text;
@@ -34979,8 +35649,9 @@ function resetRound(){
   game.exposedT=0; game.stillT=0; game.hawkNext=rand(45,60);
   game.wanted=0; game.wantedSirenT=0; game.wantedCooling=false;
   game.hawkActive=false; game.shootCd=0; game.grainCd=0; game.elapsed=0;
+  game.punchCd=0; game.punchSide=-1; game.camShake=0;
   game.flying=false; game.landing=false; game.stamina=100; game.flyCd=0;
-  game.hiding=false; game.rolling=false; game.rollT=0; game.rollCd=0;
+  game.hiding=false;
   game.regenT=0; game.flyVX=0; game.flyVZ=0; game.flyVY=0; game.bank=0;
   game.blendT=0; game.velX=0; game.velZ=0; game.landT=0;
   hawkShadow.material.opacity=0; hawkBird.visible=false;
@@ -35018,12 +35689,16 @@ function resetRound(){
     e.displayT=0; e.displayCd=rand(7,18); e.displayAmt=0;
     e.shootCd=rand(5,10); e.suspiciousT=rand(6,16); e.elim=0;
     e.elimCount=0; e.intelCount=0; e.ammoLeft=6; e.hasNet=false; e.speed=0;
+    e.punchAge=-1; e.punchPose=0; e.guardAmt=0; e.staggerT=0;
+    e.knockX=0; e.knockZ=0; e.lastPunchAt=0;
     e.parts.gun.visible=false;
     e.parts.marker.visible=false; e.parts.markerGlow.visible=false;
-    e.parts.rig.rotation.set(0,0,0); e.parts.rig.position.y=e.parts.rigY||0.42;
+    e.parts.rig.rotation.set(0,0,0);
+    e.parts.rig.position.y=e.parts.rigY!==undefined?e.parts.rigY:0.42;
     e.parts.wingL.rotation.z=0; e.parts.wingR.rotation.z=0;
     e.parts.root.visible=true;
-    e.walkAmt=0; e.flyAmt=0; e.wingOpen=0; e.peckAmt=0; e.headYaw=0;
+    e.walkAmt=0; e.flyAmt=0; e.wingOpen=0; e.flareAmt=0;
+  e.peckAmt=0; e.headYaw=0;
     if(mp.started && mp.startData){
       var sp=mp.startData.positions[idx];
       e.pos.set(sp[0],0,sp[1]); e.yaw=sp[2];
@@ -35110,6 +35785,24 @@ function startRound(){
   enterPlaying(currentAnimal==='pigeon'?MAP_DEF[currentMap].banner:
     MAP_DEF[currentMap].name+' — '+SPECIES[currentAnimal].banner);
 }
+function spawnConfetti(){
+  var box=$('confetti'); if(!box) return;
+  box.innerHTML='';
+  var colors=['#ffd23e','#3ee68a','#5ee7ff','#ff6b9d','#ffb02e','#ffffff'];
+  for(var i=0;i<90;i++){
+    var p=document.createElement('i');
+    var w=6+Math.random()*7;
+    p.style.left=(Math.random()*100)+'%';
+    p.style.width=w+'px';
+    p.style.height=(w*(0.4+Math.random()*0.9))+'px';
+    p.style.background=colors[i%colors.length];
+    p.style.setProperty('--sway',Math.round(rand(-90,90))+'px');
+    p.style.animationDuration=(2.6+Math.random()*2.2)+'s';
+    p.style.animationDelay=(Math.random()*0.9)+'s';
+    box.appendChild(p);
+  }
+  setTimeout(function(){ box.innerHTML=''; },6500);
+}
 function endRound(win, reason){
   if(game.mode!=='playing') return;
   hideControlsPanel();
@@ -35120,7 +35813,15 @@ function endRound(win, reason){
   if(win) sfx.win(); else sfx.lose();
   setTimeout(function(){ radioLine(win?'win':'lose'); },500);
   var t=$('resultTitle');
-  var winnerName=mp.active?(mp.winnerName||''):'';
+  var winnerName=mp.active?(mp.winnerName||'') :'';
+  var panel=$('resultPanel');
+  if(panel) panel.className='panel'+(win?' victory':'');
+  var kicker=$('resultKicker');
+  if(kicker) kicker.textContent=win
+    ? (mp.active?'LAST AGENT STANDING':'MISSION COMPLETE')
+    : (winnerName?'ROUND OVER':'MISSION FAILED');
+  if(win) spawnConfetti();
+  else { var cf=$('confetti'); if(cf) cf.innerHTML=''; }
   t.textContent= win ? 'VICTORY' :
     (winnerName ? winnerName+' WINS' : 'MISSION FAILED');
   t.className= win ? 'win' : 'lose';
@@ -35158,6 +35859,8 @@ function endRound(win, reason){
     if(game.mode!=='over') return;               /* next match already started */
     if(mp.active&&mp.roundId!==endRoundId) return;
     $('spectateBar').classList.add('hidden');
+    hideKillPopup();
+    $('hud').classList.add('hidden');
     $('resultMenu').classList.remove('hidden');
     $('touchUI').classList.add('hidden');
   }, delay);
@@ -35274,9 +35977,12 @@ function killPigeon(e, byPlayer){
   e.pos.y=0; resolveCollisions(e);   /* body on the ground, not mid-air */
   e.parts.gun.visible=false;
   e.parts.marker.visible=false; e.parts.markerGlow.visible=false;
-  burstFeathers(new THREE.Vector3(e.pos.x,e.pos.y+0.55,e.pos.z), 16,
-    currentAnimal==='rooster'?0xc47a2a:
-    (currentAnimal==='cat'?0x8a6a48:undefined));
+  if(currentAnimal==='pigeon'||currentAnimal==='rooster'||
+     currentAnimal==='penguin')
+    burstFeathers(new THREE.Vector3(e.pos.x,e.pos.y+0.55,e.pos.z), 16,
+      currentAnimal==='rooster'?0xc47a2a:undefined);
+  else
+    puffDust(new THREE.Vector3(e.pos.x,0.35,e.pos.z));
   sfx.hit();
   /* species death cry, short and under the gunshot */
   if(currentAnimal==='cat') catYowlAt(e.pos.x,e.pos.z);
@@ -35294,16 +36000,19 @@ function playerShoot(){
     banner(currentAnimal==='rabbit'?'You cannot fire mid-dash — stop first.':
       (currentAnimal==='rooster'?'You cannot fire mid-flap — land first.':
       (currentAnimal==='penguin'?'You cannot fire mid-slide — stop first.':
-      (currentAnimal==='human'?'You cannot fire mid-sprint — stop first.':
+      (currentAnimal==='human'?(game.ammo<=0?'You cannot punch mid-sprint — stop first.':'You cannot fire mid-sprint — stop first.'):
       (currentAnimal==='cat'?'You cannot fire mid-pounce — land first.':
       'You cannot fire while flying — land first.')))),'warn',2);
     return;
   }
-  if(game.hiding||game.rolling){
+  if(game.hiding){
     banner('You cannot fire from inside your shell — come out first.','warn',2);
     return;
   }
   if(game.ammo<=0){
+    /* HUMAN with an empty revolver: fists up — SPACE punches,
+       alternating left and right. Everyone else just clicks. */
+    if(currentAnimal==='human'){ playerPunch(); return; }
     sfx.dryFire();
     banner('Out of bullets — collect the intel chips!','warn',2.4);
     game.shootCd=0.35;
@@ -35354,6 +36063,7 @@ function playerShoot(){
     if(target.kind==='agent'){
       shotResult='agent';
       killPigeon(target,true);
+      grantBullet();                   /* agent down: +1 bullet, max 6 */
       game.elim++;
       var left=agentsAlive();
       banner(left>0 ? 'Agent eliminated! '+left+' remaining.' : 'Last agent eliminated!','good',2.8);
@@ -35374,7 +36084,7 @@ function playerShoot(){
         killId:'solo:'+voiceState.roundSeq+':'+entities.indexOf(target),
         confirmed:true, shooterIsMe:true, targetKind:'innocent',
         wasAlive:innocentWasAlive, nowDead:!target.alive});
-      game.exposedT=6;
+      game.exposedT=2;   /* red marker above the shooter: 2s */
       player.parts.marker.visible=true;
       player.parts.markerGlow.visible=true;
       banner('INNOCENT '+SPECIES[currentAnimal].name+' DOWN — YOU ARE EXPOSED!','warn',3.4);
@@ -35396,6 +36106,186 @@ function playerShoot(){
     (shotResult==='agent'&&witnesses>0?1:0)));
   updateHUD(true);
 }
+/* ================= FIST FIGHT (human, empty revolver) =================
+   When the revolver is empty the human's fists come up into a
+   guard and SPACE throws alternating left/right punches: wind up
+   at the cheek with the torso coiled, step in, drive the fist out
+   to full extension with the shoulder rolling through, then
+   recover to guard. Short range, a real cooldown, a whiff when it
+   misses. A landed punch does bullet damage (50): an agent or an
+   innocent goes down in one hit, another player in two — and the
+   wanted / exposed / custom-voice rules are exactly the shooting
+   rules. The pose itself lives in the human vertex shader
+   (aAnim5); here is the timing curve and the fight logic. */
+var PUNCH_DUR=0.46, PUNCH_HIT_T=0.21;
+var PUNCH_RANGE=1.85, PUNCH_LOCK=2.45;
+function punchPoseAt(age){
+  if(age<0.11){ var u=age/0.11; return -(u*u*(3-2*u)); }
+  if(age<PUNCH_HIT_T){
+    var v=(age-0.11)/(PUNCH_HIT_T-0.11);
+    return -1+2*Math.pow(v,1.45);   /* fist accelerates out */
+  }
+  if(age<0.27) return 1-0.10*((age-PUNCH_HIT_T)/0.06);
+  var w=clamp((age-0.27)/(PUNCH_DUR-0.27),0,1);
+  return 0.90*(1-w*w*(3-2*w));
+}
+function startPunchAnim(e,side){
+  e.punchAge=0; e.punchSide=side<0?-1:1; e.punchPose=0;
+}
+function applyKnockback(e,dt){
+  if(!e.knockX&&!e.knockZ) return;
+  e.pos.x+=e.knockX*dt; e.pos.z+=e.knockZ*dt;
+  var dec=Math.exp(-dt*6.5);
+  e.knockX*=dec; e.knockZ*=dec;
+  if(Math.abs(e.knockX)<0.06&&Math.abs(e.knockZ)<0.06){
+    e.knockX=0; e.knockZ=0;
+  }
+  resolveCollisions(e);
+}
+function knockTarget(target,fromX,fromZ,power){
+  var dx=target.pos.x-fromX, dz=target.pos.z-fromZ;
+  var d=Math.sqrt(dx*dx+dz*dz)||1;
+  target.knockX=dx/d*power; target.knockZ=dz/d*power;
+  target.staggerT=0.45;
+}
+function nearestPunchTarget(){
+  var fx=-Math.sin(camYaw), fz=-Math.cos(camYaw);
+  var best=null, bestScore=1e9;
+  entities.forEach(function(e){
+    if(e===player||!e.alive) return;
+    var dx=e.pos.x-player.pos.x, dz=e.pos.z-player.pos.z;
+    var d=Math.sqrt(dx*dx+dz*dz);
+    if(d>PUNCH_LOCK) return;
+    var dot=d>0.01?(dx*fx+dz*fz)/d:1;
+    if(dot<0.15&&d>0.85) return;   /* must be roughly in front */
+    var score=d-dot*0.7;
+    if(score<bestScore){ bestScore=score; best=e; }
+  });
+  return best;
+}
+function playerPunch(){
+  if(game.mode!=='playing'||game.punchCd>0) return;
+  if(!player.alive||(mp.active&&mp.spectating)) return;
+  game.punchCd=0.52; game.shootCd=Math.max(game.shootCd,0.52);
+  game.punchSide*=-1;               /* alternate left / right */
+  var side=game.punchSide;
+  var target=nearestPunchTarget();
+  player.yaw=target?Math.atan2(target.pos.x-player.pos.x,
+    target.pos.z-player.pos.z):camYaw+Math.PI;
+  moveYaw=player.yaw;
+  player.punchTarget=target;
+  player.punchDirX=Math.sin(player.yaw);
+  player.punchDirZ=Math.cos(player.yaw);
+  player.punchHitDone=false;
+  player.punchStartedAt=performance.now();
+  startPunchAnim(player,side);
+  sfx.punchSwing();
+  game.suspicion=clamp(game.suspicion+12,0,100);
+  if(mp.active){
+    var idx=target?entities.indexOf(target):-1;
+    if(mp.isHost) hostApplyPunch(mp.myId,idx,side,player.yaw);
+    else mpSendToHost({t:'punch',target:idx,side:side,yaw:player.yaw});
+  }
+  updateHUD(true);
+}
+/* step-in + contact moment for my own punch (the pose timer
+   itself advances in updateModelAnim) */
+function updatePlayerPunch(dt){
+  game.punchCd=Math.max(0,game.punchCd-dt);
+  applyKnockback(player,dt);
+  if(player.punchAge===undefined||player.punchAge<0) return;
+  var age=player.punchAge;
+  if(age>0.07&&age<0.25){
+    /* drive off the back foot: a short lunge into the punch,
+       tracking the locked target so the fist really arrives */
+    var dx=player.punchDirX||0, dz=player.punchDirZ||0;
+    var tgt=player.punchTarget;
+    if(tgt&&tgt.alive){
+      var tx=tgt.pos.x-player.pos.x, tz=tgt.pos.z-player.pos.z;
+      var td=Math.sqrt(tx*tx+tz*tz);
+      if(td>1.02){ dx=tx/td; dz=tz/td; }
+      else { dx=0; dz=0; }        /* close enough: plant, don't shove through */
+    }
+    var step=Math.sin(clamp((age-0.07)/0.18,0,1)*Math.PI)*2.5*dt;
+    player.pos.x+=dx*step; player.pos.z+=dz*step;
+    resolveCollisions(player);
+  }
+  if(!player.punchHitDone&&age>=PUNCH_HIT_T){
+    player.punchHitDone=true;
+    if(mp.active) localPunchFeedback();
+    else resolveSoloPunch();
+  }
+}
+function punchTargetInRange(){
+  var tgt=player.punchTarget;
+  if(!tgt||!tgt.alive) return null;
+  var dx=tgt.pos.x-player.pos.x, dz=tgt.pos.z-player.pos.z;
+  var d=Math.sqrt(dx*dx+dz*dz);
+  if(d>PUNCH_RANGE) return null;
+  var dot=d>0.01?(dx*(player.punchDirX||0)+dz*(player.punchDirZ||0))/d:1;
+  if(dot<0.05&&d>0.85) return null;
+  return tgt;
+}
+function localPunchFeedback(){
+  if(punchTargetInRange()){
+    sfx.punchHit(); game.camShake=0.9;
+  }else{
+    sfx.punchWhiff();
+  }
+}
+function resolveSoloPunch(){
+  var target=punchTargetInRange();
+  if(!target){
+    /* a whiffed punch is still a witnessed swing: same +1 star
+       and agent alert as a missed shot */
+    sfx.punchWhiff();
+    alertAgentsToShot('miss',true);
+    addWanted(1);
+    updateHUD(true);
+    return;
+  }
+  sfx.punchHit(); game.camShake=1;
+  knockTarget(target,player.pos.x,player.pos.z,3.6);
+  puffDust(new THREE.Vector3(target.pos.x,1.25,target.pos.z));
+  var result;
+  if(target.kind==='agent'){
+    result='agent';
+    killPigeon(target,true);
+    grantBullet();                   /* agent down: +1 bullet, max 6 */
+    game.elim++;
+    var left=agentsAlive();
+    banner(left>0?'Agent knocked out! '+left+' remaining.':
+      'Last agent knocked out!','good',2.8);
+    if(left>0) radioLine(left===1?'last':'down');
+    if(left===0){
+      updateHUD(true);
+      endRound(true,'Every enemy agent is down, and the flock never knew it was you. Clean work, Agent.');
+      return;
+    }
+  }else{
+    result='innocent';
+    var innocentWasAlive=target.alive;
+    killPigeon(target,true);
+    /* confirmed innocent kill by me: same custom-voice rule as
+       a shot — the agent branch above never calls this */
+    onInnocentKillConfirmed({
+      killId:'solo:'+voiceState.roundSeq+':'+entities.indexOf(target),
+      confirmed:true, shooterIsMe:true, targetKind:'innocent',
+      wasAlive:innocentWasAlive, nowDead:!target.alive});
+    game.exposedT=2;   /* red marker above the attacker: 2s */
+    player.parts.marker.visible=true;
+    player.parts.markerGlow.visible=true;
+    banner('INNOCENT '+SPECIES[currentAnimal].name+' DOWN — YOU ARE EXPOSED!','warn',3.4);
+    radioLine('exposed');
+  }
+  startleFlock(player.pos,11);
+  var witnesses=alertAgentsToShot(result,true);
+  /* WANTED: +1 for the punch, +2 more for an innocent kill,
+     +1 more for an agent kill other agents witnessed */
+  addWanted(1+(result==='innocent'?2:
+    (result==='agent'&&witnesses>0?1:0)));
+  updateHUD(true);
+}
 /* ---- Fair reaction model -------------------------------------------
    A gunshot is information, not a death sentence. Only agents who
    heard it (range) or saw the shooter (line of sight) react, and
@@ -35415,13 +36305,13 @@ function losBlocked(ax,az,bx,bz){
   }
   return false;
 }
-function alertAgentsToShot(shotResult){
+function alertAgentsToShot(shotResult,isPunch){
   if(mp.active) return 0;
   var witnesses=[];
   entities.forEach(function(e){
     if(e.kind!=='agent'||!e.alive||e.state==='fly') return;
     var d=dist2D(e.pos,player.pos);
-    var heard=d<=27;
+    var heard=d<=(isPunch?14:27);   /* a punch is quieter than a shot */
     var seen=d<=36 && !losBlocked(e.pos.x,e.pos.z,player.pos.x,player.pos.z);
     if(!heard && !seen) return;
     witnesses.push({e:e,d:d,seen:seen});
@@ -35452,16 +36342,20 @@ function alertAgentsToShot(shotResult){
       (currentAnimal==='human'?'check your phone':
       (currentAnimal==='pigeon'||currentAnimal==='penguin'?'peck':'graze')));
     if(shotResult==='agent')
-      banner('Agent down — others heard it. '+escVerb+'!','warn',3);
+      banner(isPunch?'Agent down — others saw that punch. '+escVerb+'!':
+        'Agent down — others heard it. '+escVerb+'!','warn',3);
     else if(shotResult==='innocent')
       banner('INNOCENT DOWN — EXPOSED! '+escVerb+
         (currentAnimal==='pigeon'||currentAnimal==='rooster'?', land, ':', then ')+blendVerb+'!','warn',3.4);
     else
-      banner('Agents heard that shot — '+escVerb.toLowerCase()+'!','warn',2.8);
+      banner(isPunch?'Agents saw that punch — '+escVerb.toLowerCase()+'!':
+        'Agents heard that shot — '+escVerb.toLowerCase()+'!','warn',2.8);
   }
   return witnesses.length;
 }
 function agentShoot(agent){
+  if(agent.ammoLeft<=0){ agent.aimT=0; agent.engaged=false; return; }
+  agent.ammoLeft--;                    /* agents carry 6, like you */
   agent.shootCd=rand(3.6,6.0)*(1-0.07*game.wanted); /* faster when wanted */
   agent.aimT=0;
   agent.parts.gun.visible=false;
@@ -35527,6 +36421,8 @@ function damagePlayer(amount, fromAgent){
   if(player.health<=0){
     player.health=0;
     killPigeon(player,false);
+    /* the agent who eliminated you gains +1 bullet, capped at 6 */
+    if(fromAgent) fromAgent.ammoLeft=Math.min(6,(fromAgent.ammoLeft||0)+1);
     updateHUD(true);
     endRound(false,'An enemy agent identified you in the flock and took the shot. Blend in longer next time.');
   }else{
@@ -35637,7 +36533,7 @@ function moveToward(e, tx, tz, speed, dt){
      0.68 u/s, agent investigate 1.84, agent sprint tell 2.45 */
   if(currentAnimal==='pigeon') speed*=0.68;
   if(currentAnimal==='rabbit'){
-    e.hopPhase+=dt*speed*2.1;
+    e.hopPhase+=dt*speed*3.4;
     speed*=0.45+1.3*Math.pow(Math.max(0,Math.sin(e.hopPhase)),1.5);
   }
   var dx=tx-e.pos.x, dz=tz-e.pos.z;
@@ -35781,7 +36677,7 @@ function updateAgent(e, dt){
       if(e.aimT<=0) agentShoot(e);
       return;
     }
-    if(e.engaged && e.reactT<=0 && e.shootCd<=0 && d<34){
+    if(e.engaged && e.reactT<=0 && e.shootCd<=0 && d<34 && e.ammoLeft>0){
       /* aim at the last known spot; a player still standing in it is
          tracked, a player who left is not */
       e.aimX=e.lastKnownX; e.aimZ=e.lastKnownZ;
@@ -35882,7 +36778,7 @@ function updateFly(e, dt){
   e.pos.x=lerp(e.flyFrom.x,e.flyTo.x,t);
   e.pos.z=lerp(e.flyFrom.z,e.flyTo.z,t);
   e.pos.y=Math.sin(t*Math.PI)*(currentAnimal==='rabbit'?0.55:
-    (currentAnimal==='rooster'?0.85:(currentAnimal==='cat'?0.5:
+    (currentAnimal==='rooster'?0.55:(currentAnimal==='cat'?0.34:
     (currentAnimal==='penguin'?0.12:(currentAnimal==='human'?0:MAP_DEF[currentMap].cruise*0.95)))));
   /* ground escapes (human run, penguin slide, dash, pounce) go
      around props too; true flight passes over by height */
@@ -35924,7 +36820,13 @@ function updateModelAnim(e,dt,t){
     (e.state!=='fly'||species==='human');
   var speed=(dt>0&&dist<1.5)?dist/dt:0;
   var flyTarget=(e.alive&&e.state==='fly')?1:0;
-  e.flyAmt=lerp(e.flyAmt||0,flyTarget,clamp(dt*4.5,0,1));
+  /* a pigeon that has touched down settles fast: the flight pose
+     (tucked legs, pitched body, fanned tail) must not linger on
+     the ground while the wings fold */
+  var flyRate=((species==='pigeon'||species==='rooster')&&
+    flyTarget===0&&e.pos.y<0.25)?9:4.5;
+  e.flyAmt=lerp(e.flyAmt||0,flyTarget,clamp(dt*flyRate,0,1));
+  if(flyTarget===0&&e.flyAmt<0.004) e.flyAmt=0;
   var deadAmt=e.alive?0:clamp(e.deadT*2.5,0,1);
   var peckTarget=0;
   if(e.alive&&e.peckT>0)
@@ -35937,6 +36839,7 @@ function updateModelAnim(e,dt,t){
   var legFL=0, legFR=0, legBL=0, legBR=0;
   var earPitchL=0, earPitchR=0, earSplayL=0, earSplayR=0;
   var lookPitch=0;
+  if(species!=='human') e.punchHeadYaw=0;
   if(species==='pigeon'){
     var ratio=clamp(speed/1.10,0,2.2);
     var ampTarget=(ground&&speed>0.03)?1.35*ratio/(ratio+0.35):0;
@@ -35946,9 +36849,39 @@ function updateModelAnim(e,dt,t){
       clamp(dt*(ampTarget>(e.walkAmt||0)?5:6.5),0,1));
     if(ampTarget===0&&e.walkAmt<0.002) e.walkAmt=0;
     var openTarget=e.alive?flyTarget:0.4;
-    /* wings snap open on takeoff, fold back gently on landing */
-    e.wingOpen=lerp(e.wingOpen||0,openTarget,
-      clamp(dt*(openTarget>(e.wingOpen||0)?7.5:4),0,1));
+    /* Landing flare: in the last stretch of descent a real pigeon
+       pitches nose-up, throws its wings up into deep braking beats
+       and fans its tail, so touchdown already reads as landing —
+       then the wings Z-fold shut at once (below) instead of
+       hanging open on the ground. The player flares by height,
+       flock birds by how far through their escape flight they are,
+       a multiplayer bird by its height above the ground. */
+    var flareTarget=0;
+    if(e.alive&&e.state==='fly'){
+      if(e===player&&game.landing)
+        flareTarget=clamp(1-e.pos.y/1.15,0,1);
+      else if(e.kind==='remote')
+        flareTarget=clamp(1-e.pos.y/1.15,0,1);
+      else if(e!==player&&e.flyDur)
+        flareTarget=clamp(((e.flyT||0)-0.80)/0.20,0,1);
+      flareTarget=flareTarget*flareTarget*(3-2*flareTarget);
+    }
+    e.flareAmt=lerp(e.flareAmt||0,flareTarget,
+      clamp(dt*(flareTarget>(e.flareAmt||0)?7:10),0,1));
+    if(flareTarget===0&&e.flareAmt<0.004) e.flareAmt=0;
+    /* Wings snap open on takeoff. On touchdown they fold shut in
+       ~0.4s — a steady Z-fold that eases as it closes and reaches
+       fully folded, instead of decaying open for a second or
+       more. (A dead bird's half-splayed wing settles gently.) */
+    if(openTarget>(e.wingOpen||0)){
+      e.wingOpen=lerp(e.wingOpen||0,openTarget,clamp(dt*7.5,0,1));
+    }else if(e.alive&&e.pos.y<0.25){
+      e.wingOpen=Math.max(openTarget,
+        (e.wingOpen||0)-dt/0.34*(0.55+0.45*(e.wingOpen||0)));
+    }else{
+      e.wingOpen=lerp(e.wingOpen||0,openTarget,clamp(dt*4,0,1));
+    }
+    if(openTarget===0&&e.wingOpen<0.02) e.wingOpen=0;
     /* flap-glide: four wingbeats, then a held glide, repeat */
     if(e.alive&&(e.flyAmt>0.02||e.wingOpen>0.02)){
       e.flapT+=dt*(0.75+0.45*e.flyAmt);
@@ -35962,11 +36895,37 @@ function updateModelAnim(e,dt,t){
         wingAngle=0.16+0.10*Math.sin((cycle-0.95)/0.6*Math.PI);
       }
     }
+    /* flare: the beats go deep and biased up into a braking V;
+       after touchdown the beat dies with the fold, so the wings
+       never keep flapping open while standing on the ground */
+    if(e.alive&&e.flareAmt>0.01)
+      wingAngle=wingAngle*(1+0.25*e.flareAmt)+0.38*e.flareAmt;
+    else if(e.alive&&e.state!=='fly')
+      wingAngle*=clamp(e.wingOpen*1.2,0,1);
     if(!e.alive) wingAngle=-0.5*deadAmt;
+    /* Ground clearance: on takeoff and landing the deep
+       downstroke drove the wingtips through the ground — the
+       wings looked huge, sweeping the floor, especially on
+       bots bursting up from the flock near the wire. A real
+       pigeon shallows the downstroke until it has height:
+       limit flap so the tip (span ~0.78 from the shoulder,
+       pivot 0.545 above the feet) never reaches the ground.
+       Full-depth beats return as soon as the bird is up. */
+    if(e.alive&&wingAngle<0){
+      var pivotH=e.pos.y+0.545;
+      var maxDown=Math.asin(clamp((pivotH-0.05)/0.78,0,1));
+      var minFlap=-Math.max(maxDown-0.17,0.08)/0.92;
+      if(wingAngle<minFlap) wingAngle=minFlap;
+    }
     wingOpen=e.wingOpen;
+    tailFan=Math.max(e.wingOpen,e.flareAmt||0);
+    extra=e.alive?clamp(e.flyAmt*(1-(e.flareAmt||0)),0,1):0;
+    var flapVel=dt>0?(wingAngle-(e.prevWingAngle||0))/dt:0;
+    e.prevWingAngle=wingAngle;
+    posePigeonWings(p,e.wingOpen,wingAngle,flapVel);
     lookPitch=e.peckAmt>0.05?0:clamp(p.headGrp.rotation.x,-0.2,0.25)*0.35;
     if(e.alive){
-      p.rig.rotation.x=-0.14*e.flyAmt;
+      p.rig.rotation.x=-0.14*e.flyAmt-0.30*(e.flareAmt||0);
       p.rig.rotation.z=(e===player&&game.flying)?game.bank:0;
     }
   }else{
@@ -35981,13 +36940,19 @@ function updateModelAnim(e,dt,t){
     if(ground&&dist>0.0001&&dist<1.5){
       if(species==='human'){
         var hSprint=clamp(e.flyAmt||0,0,1);
-        var hA=Math.min(0.46*(1-Math.exp(-1.15*Math.max(e.walkAmt,0.12)))+
-          0.03*hSprint,0.42);
+        var hA=Math.min(0.42*(1-Math.exp(-1.15*Math.max(e.walkAmt,0.12)))+
+          0.03*hSprint,0.40);
         var hStance=0.55-0.21*hSprint;
         e.gaitPhase+=dist/(2*hA*0.92/hStance);
       }else if(species==='penguin'){
         var pA=0.42*(1-Math.exp(-1.1*Math.max(e.walkAmt,0.12)));
         e.gaitPhase+=dist/(2*pA*0.68/0.55);
+      }else if(species==='tortoise'||species==='cat'||
+               species==='rooster'){
+        /* stride lengthens with speed, matching the shader foot
+           amplitude, so the planted foot never slides */
+        e.gaitPhase+=dist/((def.stride||0.4)*
+          clamp(e.walkAmt,0.5,1.3));
       }else{
         e.gaitPhase+=dist/(def.stride||0.4);
       }
@@ -36047,8 +37012,11 @@ function updateModelAnim(e,dt,t){
       headPitch=phoneAmt*0.40;
       headDy=-phoneAmt*0.04; headDz=phoneAmt*0.03;
       tailFan=0;
-      if(p.phone) p.phone.visible=e.alive&&phoneAmt>0.55&&
-        (e.flyAmt||0)<0.3;
+      if(p.phone){
+        var phK=clamp((phoneAmt-0.08)/0.47,0,1);
+        p.phone.visible=e.alive&&phK>0.02&&(e.flyAmt||0)<0.3;
+        p.phone.scale.setScalar(0.55+0.45*phK*phK*(3-2*phK));
+      }
       /* aim pose: right arm raised with the revolver while an
          agent aims or anyone has just fired (aAnim4.w) */
       var aimTarget=(e.alive&&(e.aimT>0||e.gunT>0||
@@ -36056,6 +37024,36 @@ function updateModelAnim(e,dt,t){
       e.aimAmt=lerp(e.aimAmt||0,aimTarget,
         clamp(dt*(aimTarget>(e.aimAmt||0)?9:6),0,1));
       extra=e.aimAmt;
+      /* FIST FIGHT pose state -> aAnim5 (legFL/FR/BL/BR slots,
+         unused by the human gait): punch pose, side, guard,
+         stagger. The guard rises whenever a player's revolver
+         is empty — fists up is the tell that punching is live —
+         and drops for phone-check, sprint and aiming. */
+      if(e.punchAge!==undefined&&e.punchAge>=0){
+        e.punchAge+=dt;
+        if(e.punchAge>=PUNCH_DUR){ e.punchAge=-1; e.punchPose=0; }
+        else e.punchPose=punchPoseAt(e.punchAge);
+      }else e.punchPose=0;
+      if(e.staggerT>0) e.staggerT-=dt;
+      var stagAmt=e.staggerT>0?
+        Math.sin(clamp(1-e.staggerT/0.45,0,1)*Math.PI):0;
+      var guardTarget=0;
+      if(e.alive&&(e.kind==='player'||e.kind==='remote')&&
+         game.mode==='playing'){
+        var noAmmo=(e===player?game.ammo<=0:(e.ammoLeft||0)<=0);
+        if(noAmmo||e.punchAge>=0) guardTarget=1;
+      }
+      guardTarget*=(1-clamp(phoneAmt,0,1))*
+        (1-clamp(e.flyAmt||0,0,1))*(1-clamp(e.aimAmt||0,0,1));
+      e.guardAmt=lerp(e.guardAmt||0,guardTarget,
+        clamp(dt*(guardTarget>(e.guardAmt||0)?7:5),0,1));
+      legFL=e.punchPose||0; legFR=e.punchSide||1;
+      legBL=e.guardAmt||0; legBR=stagAmt;
+      /* chin tucked behind the punching shoulder, eyes on target;
+         a punched head snaps back */
+      headPitch+=clamp(e.punchPose||0,0,1)*0.13+stagAmt*0.30;
+      e.punchHeadYaw=-(e.punchSide||1)*
+        clamp(e.punchPose||0,0,1)*0.16;
     }else if(species==='penguin'){
       legBL=p.legBL.rotation.x; legBR=p.legBR.rotation.x;
       /* flipper rig: waddle swing / display flap / slide sweep */
@@ -36064,12 +37062,51 @@ function updateModelAnim(e,dt,t){
       tailFan=0;
     }else if(species==='rooster'){
       legBL=p.legBL.rotation.x; legBR=p.legBR.rotation.x;
-      /* wing rig: rest droop 0.09, flap/display/crow raise it */
-      wingAngle=p.wingL.rotation.z-0.09;
-      var openT=e.alive?clamp(Math.abs(wingAngle)*1.5+
-        (e.state==='fly'?0.75:0),0,1):0.35;
-      e.wingOpen=lerp(e.wingOpen||0,openT,clamp(dt*9,0,1));
+      /* Feathered wings, same landing discipline as the pigeon:
+         snap open on takeoff, deep braking beats in the flare,
+         then Z-fold shut within ~0.35s of touchdown instead of
+         hanging open on the ground. Display half-opens them,
+         crow droops them a little. */
+      var flappingR=e.state==='fly';
+      var openT=!e.alive?0.35:(flappingR?1:
+        (e.displayT>0?0.8:(e.crowT>0?0.35:0)));
+      if(openT>(e.wingOpen||0)){
+        e.wingOpen=lerp(e.wingOpen||0,openT,clamp(dt*10,0,1));
+      }else if(e.alive&&e.pos.y<0.25){
+        e.wingOpen=Math.max(openT,
+          (e.wingOpen||0)-dt/0.30*(0.55+0.45*(e.wingOpen||0)));
+      }else{
+        e.wingOpen=lerp(e.wingOpen||0,openT,clamp(dt*6,0,1));
+      }
+      if(openT===0&&e.wingOpen<0.02) e.wingOpen=0;
+      var flareT=0;
+      if(e.alive&&flappingR){
+        if(e===player&&game.landing)
+          flareT=clamp(1-e.pos.y/0.85,0,1);
+        else if(e.kind==='remote')
+          flareT=clamp(1-e.pos.y/0.85,0,1);
+        else if(e!==player&&e.flyDur)
+          flareT=clamp(((e.flyT||0)-0.78)/0.22,0,1);
+        flareT=flareT*flareT*(3-2*flareT);
+      }
+      e.flareAmt=lerp(e.flareAmt||0,flareT,
+        clamp(dt*(flareT>(e.flareAmt||0)?7:10),0,1));
+      if(flareT===0&&e.flareAmt<0.004) e.flareAmt=0;
+      if(flappingR&&e.alive)
+        wingAngle=Math.sin(t*24+e.bobPhase*3)*0.92+
+          0.38*(e.flareAmt||0);
+      else if(e.displayT>0&&e.alive)
+        wingAngle=Math.sin(t*17+e.bobPhase*3)*0.5;
+      else
+        wingAngle=clamp(p.wingL.rotation.z-0.09,-0.4,0.4)*
+          clamp(e.wingOpen*1.4,0,1);
+      if(!e.alive) wingAngle=-0.4*deadAmt;
       wingOpen=e.wingOpen;
+      var flapVelR=dt>0?(wingAngle-(e.prevWingAngle||0))/dt:0;
+      e.prevWingAngle=wingAngle;
+      poseFeatherWings(p,e.wingOpen,wingAngle,flapVelR);
+      if(e.alive&&(e.flareAmt||0)>0.01)
+        p.rig.rotation.x-=0.24*e.flareAmt;   /* nose up to brake */
       tailFan=p.tail.rotation.z;
       extra=p.tail.rotation.x-0.04;
     }
@@ -36084,7 +37121,8 @@ function updateModelAnim(e,dt,t){
     visible:p.root.visible,
     gaitPhase:e.gaitPhase,walkAmt:e.walkAmt,
     peckAmt:species==='human'?(e.phoneAmt||0):e.peckAmt,
-    flyAmt:e.flyAmt,wingAngle:wingAngle,headYaw:e.headYaw,
+    flyAmt:e.flyAmt,wingAngle:wingAngle,
+    headYaw:e.headYaw+(e.punchHeadYaw||0),
     tint:p.tint||1,deadAmt:deadAmt,
     breath:Math.sin(t*2.4+e.bobPhase*2)*0.006*(1-e.walkAmt*0.5),
     lookPitch:lookPitch,
@@ -36100,19 +37138,35 @@ function syncPerchedModel(perch,t){
   var p=perch.parts;
   var flutter=perch.flutter>0;
   var species=p.species;
+  /* A perched bird never throws its full flight wings open on
+     the wire — that read as giant wings sweeping to the ground.
+     A startled flutter is a small balance flap: wings stay
+     mostly folded, neat against the body, tips by the tail. */
+  perch.wingOpenSmooth=lerp(perch.wingOpenSmooth||0,
+    flutter?0.30:0,0.18);
+  if(!flutter&&perch.wingOpenSmooth<0.02) perch.wingOpenSmooth=0;
+  /* the beat eases out as the wings fold instead of snapping
+     flat the frame the flutter ends */
+  perch.flapAngle=flutter?Math.sin(t*30+perch.phase)*0.38:
+    (perch.flapAngle||0)*0.70;
+  if(species==='pigeon'||species==='rooster')
+    poseFeatherWings(p,
+      perch.wingOpenSmooth<0.05?0:perch.wingOpenSmooth,
+      perch.flapAngle,0);
   syncModelInstance(p,{
     x:p.root.position.x,y:p.root.position.y,z:p.root.position.z,
     yaw:p.root.rotation.y,baseScale:1,rigY:0,rigRotX:0,rigRotZ:0,
     visible:p.root.visible,gaitPhase:perch.phase*3,walkAmt:0,
     peckAmt:flutter?0:clamp(p.headGrp.rotation.x,0,0.8),
-    flyAmt:flutter?0.7:0,
-    wingAngle:flutter?Math.sin(t*30+perch.phase)*0.8:0,
+    flyAmt:perch.wingOpenSmooth*0.35,
+    wingAngle:perch.flapAngle,
     headYaw:clamp(p.headGrp.rotation.y,-0.55,0.55),
     tint:p.tint||1,deadAmt:0,
     breath:Math.sin(t*2.4+perch.phase*2)*0.006,lookPitch:0,
-    wingOpen:flutter?1:0,tailFan:flutter?0.7:0,
+    wingOpen:perch.wingOpenSmooth,tailFan:perch.wingOpenSmooth*0.4,
     headPitch:species==='pigeon'?0:clamp(p.headGrp.rotation.x,-0.4,0.9),
-    extra:t,
+    extra:species==='pigeon'?
+      clamp(perch.wingOpenSmooth/0.30,0,1)*0.85:0,
     earPitchL:flutter?-0.7:-0.1,earPitchR:flutter?-0.7:-0.1
   });
 }
@@ -36131,14 +37185,35 @@ function animatePigeon(e, dt, t){
   p.root.position.copy(e.pos);
   p.root.rotation.y=e.yaw;
   if(!e.alive){
+    if(p.blob){ p.blob.position.y=0.045-e.pos.y; p.blob.renderOrder=2; }
     e.deadT+=dt;
-    var k=clamp(e.deadT*3.2,0,1);
-    p.rig.rotation.z=lerp(p.rig.rotation.z,1.45,k*0.4+0.05);
-    p.rig.position.y=lerp(p.rig.position.y,
-      currentAnimal==='pigeon'?0.10:(currentAnimal==='human'?0.30:0.24),0.12);
-    p.wingL.rotation.z=lerp(p.wingL.rotation.z,0.9,0.1);
-    p.wingR.rotation.z=lerp(p.wingR.rotation.z,-0.5,0.1);
-    p.headGrp.rotation.x=lerp(p.headGrp.rotation.x,0.7,0.1);
+    /* settle onto the side at lying height for THIS body, legs
+       relaxed instead of frozen mid-stride or splayed stiff */
+    var dk=1-Math.exp(-dt*3.4);
+    var deadRoll=currentAnimal==='tortoise'?1.30:
+      (currentAnimal==='penguin'?1.50:1.42);
+    var deadY=currentAnimal==='pigeon'?0.10:
+      (currentAnimal==='human'?0.27:(currentAnimal==='tortoise'?0.25:
+      (currentAnimal==='penguin'?0.21:(currentAnimal==='cat'?0.15:
+      (currentAnimal==='rabbit'?0.17:0.19)))));
+    p.rig.rotation.z=lerp(p.rig.rotation.z,deadRoll,dk);
+    p.rig.rotation.x=lerp(p.rig.rotation.x,0,dk);
+    p.rig.position.y=lerp(p.rig.position.y,deadY,dk);
+    p.rig.scale.set(1,1,1);
+    var legDead=currentAnimal==='rooster'?0.62:
+      (currentAnimal==='cat'?0.42:(currentAnimal==='rabbit'?0.55:0.15));
+    p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,legDead,dk);
+    p.wingR.rotation.x=lerp(p.wingR.rotation.x||0,legDead*0.7,dk);
+    if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,legDead*0.85,dk);
+    if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,legDead*0.55,dk);
+    p.wingL.rotation.z=lerp(p.wingL.rotation.z,
+      currentAnimal==='pigeon'?0.9:0.25,dk);
+    p.wingR.rotation.z=lerp(p.wingR.rotation.z,
+      currentAnimal==='pigeon'?-0.5:-0.18,dk);
+    p.headGrp.rotation.x=lerp(p.headGrp.rotation.x,0.38,dk);
+    p.headGrp.rotation.y=lerp(p.headGrp.rotation.y,0.3,dk);
+    if(p.phone) p.phone.visible=false;
+    applyKnockback(e,dt);   /* a punched body slides as it falls */
     updateModelAnim(e,dt,t);
     return;
   }
@@ -36150,7 +37225,8 @@ function animatePigeon(e, dt, t){
     var wf=p.detail.userData.wingFeathers;
     for(var wi=0;wi<wf.length;wi++) wf[wi].visible=showDetail;
   }
-  if(p.blob){ p.blob.position.y=0.02-e.pos.y; p.blob.material=blobMat; }
+  if(p.blob){ p.blob.position.y=0.045-e.pos.y; p.blob.material=blobMat;
+    p.blob.renderOrder=2; }
   /* the revolver only shows while aiming / just fired — never
      floating by the hip while the arm hangs or swings */
   if(e.gunT>0) e.gunT-=dt;
@@ -36169,24 +37245,43 @@ function animatePigeon(e, dt, t){
   var bob=currentAnimal==='pigeon'?0:
     (walking?Math.abs(Math.sin(e.bobPhase))*0.045:Math.sin(t*2+e.bobPhase)*0.008);
   if(currentAnimal==='penguin') bob=walking?Math.abs(Math.sin(e.gaitPhase*6.2831853))*0.012:0;
-  if(currentAnimal==='human') bob=walking?0:bob*0.4;
-  if(currentAnimal==='cat'&&walking) bob*=0.5;
+  if(currentAnimal==='human') bob=0;   /* feet stay planted: no whole-body bob */
+  /* planted-foot species: body bob and weight-shift roll run on
+     the SAME gait phase as the feet — two steps per cycle, roll
+     over the planted diagonal — never a second mismatched
+     oscillator shaking against the stride */
+  if(walking&&(currentAnimal==='cat'||currentAnimal==='rooster'||
+               currentAnimal==='tortoise')){
+    var gph=e.gaitPhase*6.2831853;
+    bob=Math.abs(Math.sin(gph))*
+      (currentAnimal==='tortoise'?0.012:(currentAnimal==='cat'?0.010:0.012))*
+      clamp(e.walkAmt||0,0,1.2);
+  }
   var hopSin=currentAnimal==='rabbit'?Math.sin(e.hopPhase):0;
   if(currentAnimal==='rabbit'&&walking)
-    bob+=Math.pow(Math.max(0,hopSin),1.3)*0.20;
+    bob=Math.pow(Math.max(0,hopSin),1.3)*0.15;
   if(currentAnimal==='rabbit'&&e.state==='fly')
     bob+=Math.abs(Math.sin(t*13+e.bobPhase*3))*0.10;
-  if(currentAnimal==='tortoise'&&walking) bob*=0.45;
-  p.rig.position.y=(p.rigY!==undefined?p.rigY:0.42)+bob-(hiding?0.09:0);
+  p.rig.position.y=(p.rigY!==undefined?p.rigY:0.42)+bob-
+    (currentAnimal==='tortoise'?(e.hideAmt||0)*0.09:0);
   if(currentAnimal!=='pigeon'&&currentAnimal!=='penguin'&&
      currentAnimal!=='human'){
-    p.rig.rotation.x=walking?Math.sin(e.bobPhase*2)*0.03:0;
-    p.rig.rotation.z=walking?Math.sin(e.bobPhase)*0.045:0;
-  }
-  if(e===player&&game.rolling){
-    p.rig.rotation.x-=dt*11;
-  }else if(currentAnimal==='tortoise'&&!walking){
-    p.rig.rotation.x=lerp(p.rig.rotation.x,0,0.2);
+    if(walking&&(currentAnimal==='cat'||currentAnimal==='rooster'||
+                 currentAnimal==='tortoise')){
+      p.rig.rotation.x=Math.sin(e.gaitPhase*12.566)*
+        (currentAnimal==='cat'?0.007:0.009)*
+        clamp(e.walkAmt||0,0,1.2);
+      p.rig.rotation.z=Math.sin(e.gaitPhase*6.2831853)*
+        (currentAnimal==='tortoise'?0.040:
+          (currentAnimal==='cat'?0.016:0.014))*
+        clamp(e.walkAmt||0,0,1.2);
+    }else if(currentAnimal==='rabbit'&&walking){
+      p.rig.rotation.x=-0.07+Math.sin(e.hopPhase-0.7)*0.09;
+      p.rig.rotation.z=Math.sin(e.hopPhase)*0.012;
+    }else{
+      p.rig.rotation.x=lerp(p.rig.rotation.x,0,1-Math.exp(-dt*8));
+      p.rig.rotation.z=lerp(p.rig.rotation.z,0,1-Math.exp(-dt*8));
+    }
   }
   /* head: peck > walk-bob > idle look-around */
   var headZ=p.headZ!==undefined?p.headZ:0.47;
@@ -36205,15 +37300,16 @@ function animatePigeon(e, dt, t){
     var pk=Math.sin(clamp(1-e.peckT/(e.peckDur||0.55),0,1)*Math.PI);
     p.headGrp.scale.setScalar(1);
     if(currentAnimal==='rabbit'){
-      /* graze: head down to the ground, ears relax back */
-      p.headGrp.rotation.x=pk*0.88;
-      p.headGrp.position.z=headZ+pk*0.05;
-      p.headGrp.position.y=headY-pk*0.34;
+      /* graze: muzzle down to the grass, ears relaxed back —
+         head stays a head, never folded into the chest */
+      p.headGrp.rotation.x=pk*0.55;
+      p.headGrp.position.z=headZ+pk*0.10;
+      p.headGrp.position.y=headY-pk*0.20;
     }else if(currentAnimal==='rooster'){
       /* long neck reaches right down to the scratched ground */
-      p.headGrp.rotation.x=pk*1.12;
+      p.headGrp.rotation.x=pk*1.0;
       p.headGrp.position.z=headZ+pk*0.07;
-      p.headGrp.position.y=headY-pk*0.47;
+      p.headGrp.position.y=headY-pk*0.42;
     }else if(currentAnimal==='human'){
       /* checking the phone: chin down a little, eyes on the screen */
       p.headGrp.rotation.x=pk*0.40;
@@ -36221,14 +37317,21 @@ function animatePigeon(e, dt, t){
       p.headGrp.position.y=headY-pk*0.04;
     }else if(currentAnimal==='cat'){
       /* grooming: head dips and turns toward the raised paw */
-      p.headGrp.rotation.x=pk*0.58;
-      p.headGrp.rotation.y=pk*0.38;
+      p.headGrp.rotation.x=pk*0.48;
+      p.headGrp.rotation.y=pk*0.30;
       p.headGrp.position.z=headZ+pk*0.03;
-      p.headGrp.position.y=headY-pk*0.20;
+      p.headGrp.position.y=headY-pk*0.13;
+    }else if(currentAnimal==='penguin'){
+      /* peck at the ground in front of the feet, flippers back */
+      p.headGrp.rotation.x=pk*0.62;
+      p.headGrp.position.z=headZ+pk*0.05;
+      p.headGrp.position.y=headY-pk*0.18;
     }else{
-      p.headGrp.rotation.x=pk*(currentAnimal==='tortoise'?0.62:1.05);
-      p.headGrp.position.z=headZ-pk*0.1;
-      p.headGrp.position.y=headY-pk*(currentAnimal==='tortoise'?0.3:0.32);
+      /* tortoise graze: neck reaches forward and down, head
+         clear of the shell rim and visible */
+      p.headGrp.rotation.x=pk*0.45;
+      p.headGrp.position.z=headZ+pk*0.06;
+      p.headGrp.position.y=headY-pk*0.16;
     }
     p.tail.rotation.x=(currentAnimal==='pigeon'?0:0.34)+pk*0.45;
   }else{
@@ -36239,14 +37342,29 @@ function animatePigeon(e, dt, t){
       p.headGrp.position.y=headY;
     }else{
       var headThrust=currentAnimal==='penguin'?0.008:
-        (currentAnimal==='cat'?0.02:(currentAnimal==='human'?0:0.075));
+        (currentAnimal==='cat'?0.008:(currentAnimal==='human'?0:
+        (currentAnimal==='tortoise'?0.030:
+        (currentAnimal==='rooster'?0.020:0.055))));
       var headNod=currentAnimal==='penguin'?0.015:
-        (currentAnimal==='cat'?0.04:(currentAnimal==='human'?0:0.14));
-      p.headGrp.rotation.x=lerp(p.headGrp.rotation.x,walking?Math.sin(e.bobPhase*2)*headNod:0,0.25);
-      p.headGrp.position.z=headZ+(walking?Math.sin(e.bobPhase*2)*headThrust:0);
+        (currentAnimal==='cat'?0.02:(currentAnimal==='human'?0:
+        (currentAnimal==='tortoise'?0.05:
+        (currentAnimal==='rooster'?0.035:0.11))));
+      /* head thrusts once per step, on the gait phase; a real
+         hen holds her head still, then thrusts it forward - the
+         tanh shaping gives that hold-thrust rhythm at a small,
+         steady amplitude instead of a constant shake */
+      var stepPh=(currentAnimal==='cat'||currentAnimal==='rooster'||
+                  currentAnimal==='tortoise')?
+        Math.sin(e.gaitPhase*12.566):Math.sin(e.bobPhase*2);
+      var thrustPh=currentAnimal==='rooster'?
+        Math.tanh(2.2*stepPh)/0.976:stepPh;
+      p.headGrp.rotation.x=lerp(p.headGrp.rotation.x,walking?stepPh*headNod:0,1-Math.exp(-dt*14));
+      p.headGrp.position.z=headZ+(walking?thrustPh*headThrust:0);
       p.headGrp.position.y=headY+(walking?
-        Math.abs(Math.sin(e.bobPhase*2))*
-        (currentAnimal==='human'?0.006:0.02):0);
+        Math.abs(Math.sin((currentAnimal==='cat'||
+          currentAnimal==='rooster')?e.gaitPhase*12.566:e.bobPhase*2))*
+        (currentAnimal==='human'?0.006:
+          (currentAnimal==='cat'||currentAnimal==='rooster'?0.007:0.02)):0);
     }
     if(currentAnimal==='pigeon'&&e.state==='fly'){
       /* neck stretch is in the shader */
@@ -36298,10 +37416,15 @@ function animatePigeon(e, dt, t){
     var dashing=e.state==='fly';
     var cyc=dashing?Math.sin(t*13+e.bobPhase*3):hopSin;
     var push=walking||dashing?cyc:0;
-    p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,-push*0.75,0.4);
-    p.wingR.rotation.x=lerp(p.wingR.rotation.x||0,-push*0.75,0.4);
-    if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,push*0.85,0.4);
-    if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,push*0.85,0.4);
+    /* hind legs drive, front paws reach a beat later — the
+       bounding cycle, not all four legs in lockstep */
+    var reach=walking||dashing?
+      Math.sin((dashing?t*13+e.bobPhase*3:e.hopPhase)-1.1):0;
+    var lk=1-Math.exp(-dt*26);
+    p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,-reach*0.80,lk);
+    p.wingR.rotation.x=lerp(p.wingR.rotation.x||0,-reach*0.80,lk);
+    if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,push*0.85,lk);
+    if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,push*0.85,lk);
     p.wingL.rotation.z=lerp(p.wingL.rotation.z,0,0.2);
     p.wingR.rotation.z=lerp(p.wingR.rotation.z,0,0.2);
     if(dashing&&Math.random()<dt*18)
@@ -36310,7 +37433,7 @@ function animatePigeon(e, dt, t){
     var stretch=(walking||dashing)?Math.max(0,cyc):0;
     var compress=(walking||dashing)?Math.max(0,-cyc):0;
     p.rig.scale.set(1,1-compress*0.055+stretch*0.02,1+stretch*0.075-compress*0.03);
-    if(dashing) p.rig.rotation.x=-0.10+Math.sin(t*13+e.bobPhase*3)*0.14;
+    if(dashing) p.rig.rotation.x=-0.27+Math.sin(t*13+e.bobPhase*3-0.7)*0.12;
     if(e===player&&game.flying) p.rig.rotation.z=game.bank;
   }else if(currentAnimal==='rooster'){
     /* timers for the rooster-only poses */
@@ -36321,11 +37444,10 @@ function animatePigeon(e, dt, t){
     var agentFlap=e.kind==='agent'&&e.actT>0&&e.actKind==='sprint';
     /* proud strut: chest up, legs stepping high, head thrusting */
     if(walking){
-      p.rig.rotation.x=-0.055+Math.sin(e.bobPhase*2)*0.03;
-      p.headGrp.position.z+=Math.sin(e.bobPhase*2)*0.035;
-      var step=Math.sin(e.bobPhase*2.2)*0.62;
-      if(p.legBL) p.legBL.rotation.x=step;
-      if(p.legBR) p.legBR.rotation.x=-step;
+      p.rig.rotation.x=-0.045+Math.sin(e.gaitPhase*12.566)*0.006;
+      /* feet plant in the shader on the gait phase */
+      if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,0,1-Math.exp(-dt*16));
+      if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,0,1-Math.exp(-dt*16));
     }else{
       if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,0,0.25);
       if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,0,0.25);
@@ -36338,23 +37460,29 @@ function animatePigeon(e, dt, t){
     p.tail.rotation.x=0.04+Math.sin(t*2.6+e.bobPhase)*0.045+
       (e.peckT>0?Math.sin(clamp(1-e.peckT/0.55,0,1)*Math.PI)*0.3:0);
     p.tail.rotation.z=Math.sin(t*1.9+e.bobPhase*2)*0.05;
-    if(p.comb) p.comb.rotation.x=walking?Math.sin(e.bobPhase*2)*0.05:0;
+    if(p.comb) p.comb.rotation.x=walking?Math.sin(e.gaitPhase*12.566)*0.02:0;
     if(p.lowerBeak) p.lowerBeak.rotation.x=lerp(p.lowerBeak.rotation.x,0,0.3);
     if(flapping||agentFlap){
       /* flap-hop escape (or an agent flapping at the wrong time):
-         big fast wingbeats, legs trailing, neck stretched forward */
-      var flapR=Math.sin(t*26+e.bobPhase*3);
+         big fast feathered wingbeats, feet tucked up into the
+         belly (shader) with shins folded - never trailing behind
+         the butt - and legs reaching down again for touchdown */
+      var flapR=Math.sin(t*24+e.bobPhase*3);
       p.wingL.rotation.z=0.38+flapR*0.98;
       p.wingR.rotation.z=-0.38-flapR*0.98;
-      p.wingL.rotation.x=Math.sin(t*26+e.bobPhase*3-0.5)*0.2;
+      p.wingL.rotation.x=Math.sin(t*24+e.bobPhase*3-0.5)*0.2;
       p.wingR.rotation.x=p.wingL.rotation.x;
-      if(p.legBL) p.legBL.rotation.x=0.55;
-      if(p.legBR) p.legBR.rotation.x=0.55;
-      p.rig.rotation.x=0.20;
-      p.headGrp.position.z=headZ+0.07;
-      p.headGrp.position.y=headY-0.05;
-      p.headGrp.rotation.x=0.28;
-      p.tail.rotation.x=0.24;
+      var landReach=(e===player&&game.landing)||
+        (e!==player&&e.flyDur&&(e.flyT||0)>0.82);
+      var legPose=landReach?-0.30:0.34;
+      var lkR=1-Math.exp(-dt*14);
+      if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,legPose,lkR);
+      if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,legPose,lkR);
+      p.rig.rotation.x=landReach?-0.06:0.10;
+      p.headGrp.position.z=headZ+0.05;
+      p.headGrp.position.y=headY-(landReach?0.01:0.04);
+      p.headGrp.rotation.x=landReach?0.05:0.22;
+      p.tail.rotation.x=landReach?0.34:0.20;
       if(Math.random()<dt*16)
         puffDust(new THREE.Vector3(e.pos.x-Math.sin(e.yaw)*0.4,0.16,
           e.pos.z-Math.cos(e.yaw)*0.4));
@@ -36405,13 +37533,26 @@ function animatePigeon(e, dt, t){
     var pouncing=e.state==='fly';
     var grooming=e.alive&&e.peckT>0;
     if(pouncing){
-      /* pounce: front paws reach, back legs trail, body stretched */
-      p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,-0.9,0.3);
-      p.wingR.rotation.x=lerp(p.wingR.rotation.x||0,-0.9,0.3);
-      if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,0.8,0.3);
-      if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,0.8,0.3);
-      p.rig.rotation.x=lerp(p.rig.rotation.x,-0.10,0.2);
-      p.rig.scale.set(1,0.97,1.09);
+      /* one low ground leap, posed by its progress: hind legs
+         drive the launch, body stretches at the top, front paws
+         come down first for the landing, hind legs swing under
+         to land on all fours - never a sustained flying pose */
+      var prog=e===player?clamp((game.pounceT||0)/0.92,0,1):
+        clamp(e.flyT||0,0,1);
+      var stretch=Math.sin(prog*Math.PI);
+      var descend=clamp((prog-0.55)/0.45,0,1);
+      var pk3=1-Math.exp(-dt*18);
+      var frontPose=-(0.62+0.48*stretch)+0.42*descend;
+      var hindPose=1.0-0.30*stretch-0.55*descend;
+      p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,frontPose,pk3);
+      p.wingR.rotation.x=lerp(p.wingR.rotation.x||0,frontPose,pk3);
+      if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,hindPose,pk3);
+      if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,hindPose,pk3);
+      p.rig.rotation.x=lerp(p.rig.rotation.x,
+        -0.16+0.10*stretch+0.16*descend,pk3);
+      p.rig.scale.set(1,1-0.03*stretch,1+0.11*stretch);
+      p.headGrp.rotation.x=lerp(p.headGrp.rotation.x,
+        -0.10+0.22*descend,pk3);
       if(Math.random()<dt*14)
         puffDust(new THREE.Vector3(e.pos.x-Math.sin(e.yaw)*0.5,0.12,
           e.pos.z-Math.cos(e.yaw)*0.5));
@@ -36419,20 +37560,20 @@ function animatePigeon(e, dt, t){
     }else if(walking){
       /* real cat walk: diagonal pairs, smooth and level,
          head steady, tail counter-swaying in the shader */
-      var cstep=Math.sin(e.gaitPhase*6.2831853)*0.46*(e.walkAmt||1);
-      p.wingL.rotation.x=cstep;            /* front left */
-      if(p.legBR) p.legBR.rotation.x=cstep*0.92;
-      p.wingR.rotation.x=-cstep;           /* front right */
-      if(p.legBL) p.legBL.rotation.x=-cstep*0.92;
-      p.rig.rotation.z=Math.sin(e.gaitPhase*6.2831853)*0.022;
-      p.rig.rotation.x=0.015+Math.sin(e.gaitPhase*12.566)*0.008;
+      /* diagonal-pair feet plant in the shader; body stays level */
+      var ck=1-Math.exp(-dt*16);
+      p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,0,ck);
+      p.wingR.rotation.x=lerp(p.wingR.rotation.x||0,0,ck);
+      if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,0,ck);
+      if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,0,ck);
+      p.rig.rotation.x=0.012+Math.sin(e.gaitPhase*12.566)*0.005;
       p.rig.scale.set(1,1,1);
     }else{
       p.rig.scale.set(1,1,1);
       if(grooming){
         /* one front paw up to the face, licking rhythm */
         var pk2=Math.sin(clamp(1-e.peckT/0.55,0,1)*Math.PI);
-        p.wingR.rotation.x=-(1.15+Math.sin(t*9+e.bobPhase)*0.22)*pk2;
+        p.wingR.rotation.x=-(0.95+Math.sin(t*9+e.bobPhase)*0.18)*pk2;
         p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,0.08,0.2);
         if(p.legBL) p.legBL.rotation.x=lerp(p.legBL.rotation.x||0,0,0.2);
         if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,0,0.2);
@@ -36459,26 +37600,29 @@ function animatePigeon(e, dt, t){
     p.wingR.rotation.z=lerp(p.wingR.rotation.z,0,0.16);
   }else if(currentAnimal==='penguin'){
     if(e.displayT>0) e.displayT-=dt;
-    var sliding=e.state==='fly';
+    var sliding=e.state==='fly'&&!(e===player&&game.landing);
     /* slideAmt eases the whole pose in and out, so dropping onto
        the belly and pushing back up to standing are both smooth —
-       never a snap, never stuck prone */
-    e.slideAmt=lerp(e.slideAmt||0,sliding?1:0,clamp(dt*4.5,0,1));
+       never a snap, never stuck prone. The push-up starts the
+       moment the slide is called off. */
+    e.slideAmt=lerp(e.slideAmt||0,sliding?1:0,
+      clamp(dt*(sliding?5.5:7.5),0,1));
+    if(!sliding&&e.slideAmt<0.01) e.slideAmt=0;
     var sl=e.slideAmt* e.slideAmt*(3-2*e.slideAmt);
     if(sl>0.01){
       /* BELLY SLIDE (tobogganing): body pitched right down so the
          white belly rides on the ground, head up looking ahead,
          flippers swept back and out for steering, feet trailing
          behind off the ground, spray kicked up at the belly */
-      p.rig.rotation.x=lerp(p.rig.rotation.x,1.34*sl,clamp(dt*8,0,1));
+      p.rig.rotation.x=lerp(p.rig.rotation.x,1.22*sl,clamp(dt*8,0,1));
       p.rig.rotation.z=Math.sin(t*2.2+e.bobPhase)*0.03*sl+
         ((e===player&&game.flying)?game.bank*0.5*sl:0);
-      p.rig.position.y+=0.05*sl;
+      p.rig.position.y-=0.09*sl;
       p.wingL.rotation.z=lerp(p.wingL.rotation.z,-0.35*sl,0.2);
       p.wingR.rotation.z=lerp(p.wingR.rotation.z,0.35*sl,0.2);
-      p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,1.05*sl,0.2);
+      p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,0.85*sl,1-Math.exp(-dt*13));
       p.wingR.rotation.x=p.wingL.rotation.x;
-      p.headGrp.rotation.x=-0.95*sl;
+      p.headGrp.rotation.x=-0.80*sl;
       p.headGrp.position.y=headY-0.10*sl;
       if(sliding&&Math.random()<dt*26)
         puffDust(new THREE.Vector3(e.pos.x-Math.sin(e.yaw)*0.55,0.10,
@@ -36505,8 +37649,8 @@ function animatePigeon(e, dt, t){
       p.rig.rotation.x=lerp(p.rig.rotation.x,
         walking?0.05+Math.sin(e.gaitPhase*12.566)*0.006*wAmt:0.01,
         clamp(dt*8,0,1));
-      p.wingL.rotation.z=lerp(p.wingL.rotation.z,0.28+rock*0.06,0.14);
-      p.wingR.rotation.z=lerp(p.wingR.rotation.z,-0.28+rock*0.06,0.14);
+      p.wingL.rotation.z=lerp(p.wingL.rotation.z,0.16+rock*0.05,1-Math.exp(-dt*9));
+      p.wingR.rotation.z=lerp(p.wingR.rotation.z,-0.16+rock*0.05,1-Math.exp(-dt*9));
       p.wingL.rotation.x=lerp(p.wingL.rotation.x||0,
         walking?Math.sin(e.gaitPhase*6.2831853)*0.10*wAmt:0,0.14);
       p.wingR.rotation.x=p.wingL.rotation.x;
@@ -36543,6 +37687,8 @@ function animatePigeon(e, dt, t){
     if(p.legBR) p.legBR.rotation.x=lerp(p.legBR.rotation.x||0,legSwing,0.35);
     p.wingL.rotation.z=lerp(p.wingL.rotation.z,0,0.18);
     p.wingR.rotation.z=lerp(p.wingR.rotation.z,0,0.18);
+    if(p.legBL) p.legBL.rotation.z=lerp(p.legBL.rotation.z,0,0.18);
+    if(p.legBR) p.legBR.rotation.z=lerp(p.legBR.rotation.z,0,0.18);
   }
   if(currentAnimal==='rabbit'&&p.earL){
     /* ears: alert up when idle, trail back hopping/dashing/grazing,
@@ -36550,7 +37696,7 @@ function animatePigeon(e, dt, t){
     var dashing2=e.state==='fly';
     var grazing=e.peckT>0;
     var alert=!walking&&!dashing2&&!grazing&&e.state!=='wander';
-    var earBase=dashing2?-0.92:walking?-0.55:grazing?-0.42:alert?0.06:-0.14;
+    var earBase=dashing2?-0.78:walking?-0.38:grazing?-0.25:alert?0.06:-0.14;
     var swivelL=Math.sin(t*0.9+e.bobPhase*4)*0.16;
     var swivelR=Math.sin(t*0.73+e.bobPhase*5+1.7)*0.16;
     if(alert&&Math.sin(t*0.35+e.bobPhase*7)>0.86) swivelL+=0.5; /* one ear turns */
@@ -36609,14 +37755,17 @@ function flockNear(x,z,r){
 function toggleFly(){
   if(game.mode!=='playing'||!player.alive) return;
   if(currentAnimal==='tortoise'){
-    if(game.rolling) return;
+    /* F toggles shell hide only: stop in place, head and legs
+       retract into the shell, stay armoured until F again.
+       No rolling, no spinning, no movement while hidden. */
     game.hiding=!game.hiding;
+    game.velX=0; game.velZ=0; player.speed=0;
     if(game.hiding){
       sfx.shellKnock();
       banner('Hidden in your shell — armour up, suspicion falling. '+
-        (isTouch?'Push the joystick to shell-roll.':'Hold Shift to shell-roll.'),'info',2.8);
+        (isTouch?'Tap EMERGE to come out.':'Press F to emerge.'),'info',2.8);
     }else{
-      banner('Head out — graze with the group.','info',1.8);
+      banner('Emerged — head out, graze with the group.','info',1.8);
     }
     updateHUD(true);
     return;
@@ -36641,10 +37790,10 @@ function toggleFly(){
     (currentAnimal==='human'?'Too tired to sprint — check your phone and rest a moment.':
     (currentAnimal==='cat'?'Too tired to pounce — groom and rest a moment.':
     'Too tired to fly — peck and rest a moment.')))),'warn',2); return; }
-  game.flying=true; game.landing=false; game.landT=0;
+  game.flying=true; game.landing=false; game.landT=0; game.pounceT=0;
   game.flyAlt=MAP_DEF[currentMap].cruise;
   game.flyVY=currentAnimal==='rabbit'?1.6:
-    (currentAnimal==='rooster'?2.3:(currentAnimal==='cat'?2.0:
+    (currentAnimal==='rooster'?1.9:(currentAnimal==='cat'?1.15:
     (currentAnimal==='penguin'?0.4:(currentAnimal==='human'?0:3.4))));
   if(currentAnimal==='rabbit') thumpAt(player.pos.x,player.pos.z,true);
   if(currentAnimal==='rooster'&&Math.random()<0.6) squawkAt(player.pos.x,player.pos.z);
@@ -36652,8 +37801,10 @@ function toggleFly(){
   if(currentAnimal==='human'){ surfaceStep();
     playNoise(0.18,600,0.05,'bandpass',{q:0.8,sweepTo:380,wet:0.25}); }
   if(currentAnimal==='cat') catChirpAt(player.pos.x,player.pos.z);
-  game.flyVX=Math.sin(player.yaw)*3.2;
-  game.flyVZ=Math.cos(player.yaw)*3.2;
+  var launchSpd=currentAnimal==='cat'?5.6:
+    (currentAnimal==='rooster'?4.6:3.2);
+  game.flyVX=Math.sin(player.yaw)*launchSpd;
+  game.flyVZ=Math.cos(player.yaw)*launchSpd;
   player.state='fly';
   player.parts.gun.visible=false;
   if(currentAnimal==='rabbit'){
@@ -36693,7 +37844,7 @@ function toggleFly(){
 }
 function landPlayer(){
   player.pos.y=0;
-  game.flying=false; game.landing=false; game.landT=0;
+  game.flying=false; game.landing=false; game.landT=0; game.pounceT=0;
   game.flyVX=0; game.flyVZ=0; game.flyVY=0; game.bank=0;
   game.velX=0; game.velZ=0;
   game.flyCd=1.1; game.regenT=1.0;
@@ -36717,8 +37868,10 @@ function landPlayer(){
     wingWhoosh(player.pos.x,player.pos.z,true);
   }
   puffDust(new THREE.Vector3(player.pos.x,0.3,player.pos.z));
-  burstFeathers(new THREE.Vector3(player.pos.x,0.6,player.pos.z),4,
-    currentAnimal==='rabbit'?0x9a8a76:(currentAnimal==='rooster'?0xc47a2a:undefined));
+  if(currentAnimal==='pigeon'||currentAnimal==='rooster'||
+     currentAnimal==='penguin')
+    burstFeathers(new THREE.Vector3(player.pos.x,0.6,player.pos.z),4,
+      currentAnimal==='rooster'?0xc47a2a:undefined);
   var near=flockNear(player.pos.x,player.pos.z,5.2);
   if(near>=3){
     game.blendT=6;
@@ -36769,7 +37922,14 @@ function updatePlayer(dt){
      two arrows) travels at the same speed as a straight line,
      pointing exactly between the two held directions. */
   if(rawMag>1){ rawX/=rawMag; rawZ/=rawMag; }
-  var burst=(keys['ShiftLeft']||keys['ShiftRight']||rawMag>0.92) && rawMag>0.1;
+  /* Rooster and cat: holding an arrow WALKS at the calm natural
+     pace and Shift hurries - full input no longer means sprint,
+     which is what made the hen race and the cat glide. Other
+     species keep their existing input feel. */
+  var burst=(currentAnimal==='rooster'||currentAnimal==='cat')?
+    ((keys['ShiftLeft']||keys['ShiftRight']||
+      (joy.active&&rawMag>0.97)) && rawMag>0.1):
+    ((keys['ShiftLeft']||keys['ShiftRight']||rawMag>0.92) && rawMag>0.1);
   /* Ease the live input vector toward the raw one (frame-rate
      independent exponential). Pressing Left mid-forward-walk
      curves the animal into the diagonal; releasing it curves
@@ -36790,12 +37950,11 @@ function updatePlayer(dt){
   game.flyCd=Math.max(0,game.flyCd-dt);
   game.blendT=Math.max(0,game.blendT-dt);
 
-  game.rollCd=Math.max(0,game.rollCd-dt);
   if(game.flying && player.alive){
     /* ---- airborne ---- */
     /* stamina drains ~35% faster: a full bar is a short escape hop
        (~4.3s of pigeon flight), not a long cruise */
-    game.stamina-=dt*(currentAnimal==='rabbit'?42:(currentAnimal==='rooster'?38:(currentAnimal==='penguin'?40:(currentAnimal==='human'?40:(currentAnimal==='cat'?44:(burst?34:23))))));
+    game.stamina-=dt*(currentAnimal==='rabbit'?42:(currentAnimal==='rooster'?38:(currentAnimal==='penguin'?40:(currentAnimal==='human'?40:(currentAnimal==='cat'?30:(burst?34:23))))));
     if(game.stamina<=0){ game.stamina=0; game.landing=true;
       banner(currentAnimal==='rabbit'?'Out of stamina — dash ending!':
         (currentAnimal==='rooster'?'Out of stamina — flap ending!':
@@ -36803,19 +37962,19 @@ function updatePlayer(dt){
         (currentAnimal==='human'?'Out of stamina — sprint ending!':
         (currentAnimal==='cat'?'Out of stamina — pounce ending!':
         'Out of stamina — landing now!')))),'warn',2); }
-    var cruise=currentAnimal==='rabbit'?0.34:(currentAnimal==='rooster'?0.55:
+    var cruise=currentAnimal==='rabbit'?0.34:(currentAnimal==='rooster'?0.48:
       (currentAnimal==='penguin'?0.14:(currentAnimal==='human'?0:
-      (currentAnimal==='cat'?0.52:MAP_DEF[currentMap].cruise))));
-    var ceiling=currentAnimal==='rabbit'?1.1:(currentAnimal==='rooster'?1.25:
+      (currentAnimal==='cat'?0.36:MAP_DEF[currentMap].cruise))));
+    var ceiling=currentAnimal==='rabbit'?1.1:(currentAnimal==='rooster'?0.95:
       (currentAnimal==='penguin'?0.75:(currentAnimal==='human'?0.8:
-      (currentAnimal==='cat'?1.15:MAP_DEF[currentMap].ceiling))));
+      (currentAnimal==='cat'?0.55:MAP_DEF[currentMap].ceiling))));
     var fx=Math.sin(moveYaw), fz=Math.cos(moveYaw);
     var rx=-Math.cos(moveYaw), rz=Math.sin(moveYaw);
     var wantX,wantZ;
     if(mag>0.08){
       var mx=(fx*iz+rx*ix), mz=(fz*iz+rz*ix);
       var ml=Math.sqrt(mx*mx+mz*mz)||1;
-      var spd=(currentAnimal==='rabbit'?(burst?11.8:9.4):(currentAnimal==='rooster'?(burst?9.8:8.4):(currentAnimal==='penguin'?(burst?10.8:8.8):(currentAnimal==='human'?(burst?6.8:6.0):(currentAnimal==='cat'?(burst?11.2:9.6):(burst?10.6:7.6))))))*Math.max(mag,0.55);
+      var spd=(currentAnimal==='rabbit'?(burst?11.8:9.4):(currentAnimal==='rooster'?(burst?7.4:6.4):(currentAnimal==='penguin'?(burst?10.8:8.8):(currentAnimal==='human'?(burst?6.8:6.0):(currentAnimal==='cat'?(burst?7.6:6.8):(burst?10.6:7.6))))))*Math.max(mag,0.55);
       wantX=mx/ml*spd; wantZ=mz/ml*spd;
       if(currentAnimal==='rabbit'){
         /* zigzag: weave across the line of travel */
@@ -36826,7 +37985,7 @@ function updatePlayer(dt){
       wantX=Math.sin(player.yaw)*7.5; wantZ=Math.cos(player.yaw)*7.5;
     }else if(currentAnimal==='rooster'){
       /* a flap-hop carries forward on its own momentum */
-      wantX=Math.sin(player.yaw)*6.8; wantZ=Math.cos(player.yaw)*6.8;
+      wantX=Math.sin(player.yaw)*5.8; wantZ=Math.cos(player.yaw)*5.8;
     }else if(currentAnimal==='penguin'){
       /* a belly slide carries forward on its own momentum */
       wantX=Math.sin(player.yaw)*7.4; wantZ=Math.cos(player.yaw)*7.4;
@@ -36836,7 +37995,7 @@ function updatePlayer(dt){
       wantX=Math.sin(player.yaw)*6.0; wantZ=Math.cos(player.yaw)*6.0;
     }else if(currentAnimal==='cat'){
       /* a pounce carries forward on its own momentum */
-      wantX=Math.sin(player.yaw)*8.6; wantZ=Math.cos(player.yaw)*8.6;
+      wantX=Math.sin(player.yaw)*6.4; wantZ=Math.cos(player.yaw)*6.4;
     }else{
       /* pigeons do not hover: glide on in the facing direction */
       wantX=Math.sin(player.yaw)*4.6; wantZ=Math.cos(player.yaw)*4.6;
@@ -36864,17 +38023,23 @@ function updatePlayer(dt){
     }
     if(currentAnimal==='rooster'&&!game.landing){
       /* low bounding flap-hop: rises on the downbeat, sinks between */
-      targetY=0.48+Math.abs(Math.sin(game.elapsed*8.5))*0.22;
+      targetY=0.46+Math.sin(game.elapsed*24+player.bobPhase*3)*0.15;
     }
     if(currentAnimal==='penguin'&&!game.landing){
-      targetY=0.10+Math.abs(Math.sin(game.elapsed*7))*0.03;
+      targetY=0.03+Math.abs(Math.sin(game.elapsed*7))*0.015;
     }
     if(currentAnimal==='human'){
       targetY=0;   /* feet stay on the ground for the whole burst */
     }
-    if(currentAnimal==='cat'&&!game.landing){
-      /* pounce arc: rise, stretch out, come down */
-      targetY=0.42+Math.abs(Math.sin(game.elapsed*5.2))*0.22;
+    if(currentAnimal==='cat'){
+      /* ONE low leap off the ground, ~0.9s: rise, stretch,
+         come down on the front paws and land by itself - F
+         never leaves the cat flying in the air */
+      game.pounceT+=dt;
+      var pProg=clamp(game.pounceT/0.92,0,1);
+      if(!game.landing)
+        targetY=Math.sin(pProg*Math.PI)*0.36;
+      if(pProg>=1&&!game.landing){ game.landing=true; game.landT=0; }
     }
     var vy=clamp((targetY-player.pos.y)*
       (currentAnimal==='rabbit'||currentAnimal==='penguin'||currentAnimal==='human'||currentAnimal==='cat'?6:
@@ -36904,43 +38069,15 @@ function updatePlayer(dt){
     var spDef=SPECIES[currentAnimal];
     var speed=sprint?spDef.sprint:spDef.walk;
     if(currentAnimal==='rabbit'&&mag>0.08){
-      player.hopPhase+=dt*speed*2.1;
+      player.hopPhase+=dt*speed*3.4;
       speed*=0.45+1.3*Math.pow(Math.max(0,Math.sin(player.hopPhase)),1.5);
     }
     player.speed=0;
     if(game.hiding&&currentAnimal==='tortoise'){
-      game.velX=0; game.velZ=0;
-      /* shell hide: still and armoured; burst input = shell-roll */
+      /* shell hide: stopped in place and armoured — movement and
+         Shift input do nothing until F emerges; suspicion falls */
+      game.velX=0; game.velZ=0; player.speed=0;
       game.suspicion=clamp(game.suspicion-9*dt,0,100);
-      if(burst&&mag>0.3&&game.rollCd<=0&&!game.rolling&&
-         game.stamina>=18){
-        game.rolling=true; game.rollT=1.15; game.rollCd=2.6;
-        game.stamina-=18; game.regenT=Math.max(game.regenT,0.8);
-        sfx.shellKnock();
-        banner('Shell-roll — relocate into the group!','info',1.8);
-      }
-      if(game.rolling){
-        game.rollT-=dt;
-        var rfx=Math.sin(moveYaw), rfz=Math.cos(moveYaw);
-        var rrx=-Math.cos(moveYaw), rrz=Math.sin(moveYaw);
-        var rmx=(rfx*iz+rrx*ix), rmz=(rfz*iz+rrz*ix);
-        var rml=Math.sqrt(rmx*rmx+rmz*rmz)||1;
-        player.pos.x+=rmx/rml*5.2*dt;
-        player.pos.z+=rmz/rml*5.2*dt;
-        player.yaw=angleLerp(player.yaw,Math.atan2(rmx,rmz),clamp(dt*7,0,1));
-        player.speed=5.2;
-        resolveCollisions(player);
-        if(game.rollT<=0){
-          game.rolling=false;
-          var nearRoll=flockNear(player.pos.x,player.pos.z,5.2);
-          if(nearRoll>=3){
-            game.blendT=6;
-            game.suspicion=clamp(game.suspicion-18,0,100);
-            if(game.exposedT>0) game.exposedT=Math.min(game.exposedT,2.5);
-            banner('Rolled into the group — stay hidden, then graze.','good',2.6);
-          }
-        }
-      }
       game.stillT=0;
     }else if(player.alive){
       var fx2=Math.sin(moveYaw), fz2=Math.cos(moveYaw);
@@ -37024,9 +38161,9 @@ function updatePlayer(dt){
   s-=0.9*dt;
   game.suspicion=clamp(s,0,100);
 
-  /* exposed countdown (faster once blended back in) */
+  /* exposed countdown: the red marker lasts exactly 2s */
   if(game.exposedT>0){
-    game.exposedT-=dt*(game.blendT>0&&player.peckT>0?2.2:1);
+    game.exposedT-=dt;
     if(game.exposedT<=0){
       player.parts.marker.visible=false;
       player.parts.markerGlow.visible=false;
@@ -37211,20 +38348,23 @@ function updateRound(dt){
   if(game.timeLeft<=0){
     game.timeLeft=0;
     updateHUD(true);
-    if(mp.active){
-      if(mp.isHost) hostTimeout();
+    if(mp.active&&mp.isHost){ hostTimeout(); return; }
+    if(!mp.active){
+      if(game.elim>0 && game.elim>=game.agentElim && player.alive){
+        endRound(true,'Time expired — with '+game.elim+' agent elimination'+(game.elim>1?'s':'')+
+          ', you outplayed every spy in the flock.');
+      }else{
+        endRound(false,'Time expired and the remaining agents slipped away. '+
+          'You eliminated '+game.elim+' of '+AGENT_COUNT+'.');
+      }
       return;
     }
-    if(game.elim>0 && game.elim>=game.agentElim && player.alive){
-      endRound(true,'Time expired — with '+game.elim+' agent elimination'+(game.elim>1?'s':'')+
-        ', you outplayed every spy in the flock.');
-    }else{
-      endRound(false,'Time expired and the remaining agents slipped away. '+
-        'You eliminated '+game.elim+' of '+AGENT_COUNT+'.');
-    }
-    return;
+    /* Guest at 0:00: the host's end message is on its way. Keep
+       moving, shooting and simulating until it lands — never freeze
+       the player just because the local clock reached zero. */
   }
   updatePlayer(dt);
+  updatePlayerPunch(dt);
   updateHawk(dt);
   if(grainTrap.active){
     grainTrap.timer-=dt;
@@ -37244,9 +38384,24 @@ function updateRound(dt){
       return;
     }
   }
-  /* living-world sounds are scheduled by ambTick in the main loop */
-  if(mp.active&&mp.spectating) validateSpectator(null);
-  if(mp.active) mpSyncTick(dt);
+  /* living-world sounds are scheduled by ambTick in the main loop.
+     Spectator bookkeeping is guarded: it must never abort the round
+     update (and with it the host simulation + broadcast) just
+     because the local player is dead. Death is not a pause. */
+  if(mp.active&&mp.spectating){
+    try{ validateSpectator(null); }
+    catch(e){ if(window.console) console.error(e); }
+  }
+  /* Host safety net: if only one human is left standing the round
+     ends and that player gets VICTORY — checked every frame, so it
+     fires no matter how the last rival went down (shot, disconnect,
+     or a death the shot path somehow missed). The host being the
+     dead spectator changes nothing: the host device keeps refereeing
+     until the round truly ends. */
+  if(mp.active&&mp.isHost&&mp.started&&game.elapsed>1.5){
+    try{ checkHostWin(); }
+    catch(e){ if(window.console) console.error(e); }
+  }
   entities.forEach(function(e){
     if(e!==player && e.exposedT>0){
       e.exposedT-=dt;
@@ -37292,9 +38447,9 @@ function updateHUD(force){
   var spHud=SPECIES[currentAnimal];
   setText('flyLbl',spHud.barLabel);
   if(currentAnimal==='tortoise'){
-    setText('flyState',game.rolling?'SHELL-ROLLING…':
-      (game.hiding?'HIDDEN — '+(isTouch?'PUSH TO ROLL':'SHIFT+MOVE ROLLS · F SHOWS'):
-        'READY — '+(isTouch?'HIDE':'F')));
+    setText('flyState',game.hiding?
+      'HIDDEN — '+(isTouch?'EMERGE':'F TO EMERGE'):
+      'HIDE IN SHELL'+(isTouch?'':' — F'));
   }else{
     setText('flyState', game.flying?(game.landing?'LANDING…':
         (currentAnimal==='rabbit'?'DASHING — '+(isTouch?'STOP':'F'):
@@ -37308,13 +38463,21 @@ function updateHUD(force){
   }
   var fb=$('btnFly');
   if(fb) fb.textContent=currentAnimal==='tortoise'?
-    (game.hiding?'SHOW':'HIDE'):
+    (game.hiding?'EMERGE':'HIDE'):
     (game.flying?(currentAnimal==='rabbit'||currentAnimal==='penguin'||currentAnimal==='human'||currentAnimal==='cat'?'STOP':'LAND'):
       spHud.escapeLabel);
   var pb=$('btnPeck');
   if(pb) pb.textContent=spHud.blendLabel;
   var gb=$('btnGrain');
   if(gb) gb.textContent=spHud.foodLabel;
+  /* empty revolver + human: the fire button becomes PUNCH */
+  var punchMode=currentAnimal==='human'&&game.ammo<=0;
+  var sb=$('btnShoot');
+  if(sb){
+    sb.textContent=punchMode?'PUNCH':'SHOOT';
+    sb.className='tBtn'+(punchMode?' punch':'');
+  }
+  setText('ammoLbl',punchMode?'AMMO — FISTS UP':'AMMO');
   var sp=Math.round(game.suspicion);
   setText('suspNum',sp+'%');
   $('suspFill').style.width=sp+'%';
@@ -37364,6 +38527,7 @@ var mp={
   spectating:false, spectateId:null, killerId:null,
   roundId:0, roundSeq:0, lastStartRoundId:0, endedRoundId:-1,
   winnerId:null, winnerName:'', seenShots:{},
+  roundHumanCount:0, lastBotSyncAt:0,
   killPopupUntil:0, killPopupTimer:null, specHudKey:'',
   rematchReqSeq:0, seenRematchReqs:{}
 };
@@ -37516,8 +38680,8 @@ function validateSpectator(preferredId){
 function showKillPopup(killerName){
   var name=cleanName(killerName)||'AGENT';
   $('killPopupName').textContent=name;
-  $('killPopupSub').textContent='You are out of this round. Spectating '+
-    name+' until the host starts the next match.';
+  $('killPopupSub').textContent='You are out of this round, but the match '+
+    'continues. Spectating '+name+' \u2014 watch who wins.';
   $('banner').classList.remove('show'); game.bannerT=0;
   $('killPopup').classList.add('show');
   mp.killPopupUntil=Date.now()+3400;
@@ -37534,7 +38698,7 @@ function enterSpectator(killerId, killerName){
   mp.spectating=true;
   mp.killerId=killerId||null;
   game.flying=false; game.landing=false;
-  game.hiding=false; game.rolling=false;
+  game.hiding=false;
   clearInputs();
   hideControlsPanel();
   $('hud').classList.add('spectating');
@@ -37601,6 +38765,7 @@ function mpCleanup(){
   mp.myReady=false; mp.code='';
   mp.roundId=0; mp.roundSeq=0; mp.lastStartRoundId=0; mp.endedRoundId=-1;
   mp.winnerId=null; mp.winnerName=''; mp.seenShots={};
+  mp.roundHumanCount=0; mp.lastBotSyncAt=0;
   mp.seenRematchReqs={};
   clearSpectator();
 }
@@ -37913,13 +39078,15 @@ function hostOnData(conn,msg){
     applyRemotePos(senderId,msg);
     Object.keys(mp.conns).forEach(function(id){
       if(id!==senderId && mp.conns[id].open){
-        try{ mp.conns[id].send({t:'pos', id:senderId, x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw,sp:msg.sp}); }catch(e){}
+        try{ mp.conns[id].send({t:'pos', id:senderId, x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw,sp:msg.sp,hide:msg.hide?1:0}); }catch(e){}
       }
     });
   }else if(msg.t==='shoot'){
     hostApplyShoot(senderId, msg.target,
       new THREE.Vector3(msg.from[0],msg.from[1],msg.from[2]),
       new THREE.Vector3(msg.to[0],msg.to[1],msg.to[2]));
+  }else if(msg.t==='punch'){
+    if(senderAlive) hostApplyPunch(senderId,msg.target,msg.side,msg.yaw);
   }else if(msg.t==='peck'){
     if(!senderAlive) return;
     applyRemotePeck(senderId);
@@ -37999,6 +39166,8 @@ function guestOnData(msg){
     applyBotSync(msg);
   }else if(msg.t==='shot'){
     applyShotResult(msg);
+  }else if(msg.t==='punched'){
+    applyPunchResult(msg);
   }else if(msg.t==='peck'){
     applyRemotePeck(msg.id);
   }else if(msg.t==='grain'){
@@ -38065,6 +39234,8 @@ function applyMpStart(msg){
   mp.startData=msg;
   mp.seenShots={}; mp.seenRematchReqs={};
   mp.endedRoundId=-1; mp.winnerId=null; mp.winnerName='';
+  mp.roundHumanCount=(msg.players||[]).length;
+  mp.lastBotSyncAt=performance.now();
   clearSpectator();
   if(msg.map) setMap(msg.map,true);
   if(msg.animal) setAnimal(msg.animal,true);
@@ -38102,8 +39273,13 @@ function applyRemotePos(id,msg){
   if(!e || !e.alive) return;
   e.netX=msg.x; e.netY=msg.y||0; e.netZ=msg.z;
   e.netYaw=msg.yaw; e.netSpeed=msg.sp||0; e.hasNet=true;
+  e.lastNetAt=performance.now();
+  /* shell hide rides the position sync (refreshed every 0.08s,
+     so a short timer keeps the retract pose until emerge) */
+  if(currentAnimal==='tortoise') e.hideT=msg.hide?0.35:0;
 }
 function applyBotSync(msg){
+  mp.lastBotSyncAt=performance.now();
   if(typeof msg.time==='number' && game.mode==='playing'){
     game.timeLeft=msg.time;
   }
@@ -38115,12 +39291,26 @@ function applyBotSync(msg){
       return;
     }
     e.netX=b[1]; e.netZ=b[2]; e.netY=b[3]; e.netYaw=b[4]; e.netSpeed=b[5];
-    e.hasNet=true;
+    e.hasNet=true; e.lastNetAt=mp.lastBotSyncAt;
     e.state=(b[7]===1||b[3]>0.15)?'fly':(b[5]>0.15?'wander':'idle');
+    if(currentAnimal==='tortoise') e.hideT=(b[7]===2)?0.35:0;
   });
 }
 function updateNetEntity(e,dt){
   if(!e.hasNet){ e.speed=0; return; }
+  /* Dead reckoning: if position updates stall (host tab throttled,
+     a network hiccup), a moving character keeps travelling on its
+     last heading instead of freezing mid-stride for everyone.
+     Fresh updates blend it back onto the true spot. */
+  var staleFor=(performance.now()-(e.lastNetAt||0))/1000;
+  if(staleFor>0.45&&staleFor<2.5&&(e.netSpeed||0)>0.15&&e.alive){
+    e.pos.x+=Math.sin(e.yaw)*e.netSpeed*dt;
+    e.pos.z+=Math.cos(e.yaw)*e.netSpeed*dt;
+    if(currentAnimal==='human'||currentAnimal==='tortoise') e.pos.y=0;
+    resolveCollisions(e);
+    e.speed=e.netSpeed;
+    return;
+  }
   var k=clamp(dt*10,0,1);
   e.pos.x=lerp(e.pos.x,e.netX,k);
   e.pos.y=lerp(e.pos.y,e.netY,k);
@@ -38154,7 +39344,8 @@ function mpSyncTick(dt){
       x:Math.round(player.pos.x*100)/100, y:Math.round(player.pos.y*100)/100,
       z:Math.round(player.pos.z*100)/100,
       yaw:Math.round(player.yaw*1000)/1000,
-      sp:Math.round(player.speed*100)/100};
+      sp:Math.round(player.speed*100)/100,
+      hide:(currentAnimal==='tortoise'&&game.hiding)?1:0};
     if(mp.isHost) mpBroadcast(msg); else mpSendToHost(msg);
   }
   if(mp.isHost){
@@ -38168,7 +39359,7 @@ function mpSyncTick(dt){
           Math.round(e.pos.x*100)/100, Math.round(e.pos.z*100)/100,
           Math.round(e.pos.y*100)/100, Math.round(e.yaw*1000)/1000,
           Math.round(e.speed*100)/100, e.alive?1:0,
-          e.state==='fly'?1:0]);
+          e.state==='fly'?1:((currentAnimal==='tortoise'&&e.hideT>0)?2:0)]);
       });
       mpBroadcast({t:'bots', time:Math.round(game.timeLeft*10)/10, bots:bots});
     }
@@ -38194,23 +39385,46 @@ function hostApplyShoot(shooterId,targetIdx,from,to){
     'mp:'+mp.code+':'+mp.shotSeq+':'+targetIdx:null;
   var killed=!!(result==='human'&&target&&target.alive&&
     target.health<=50);
+  /* Eliminating another player grants +1 bullet, capped at 6.
+     Decided here, once, by the host referee; the shot id below
+     makes a duplicated message unable to grant it twice.
+     Innocent (bot) kills grant nothing. */
+  var granted=false;
+  if(killed){
+    shooter.ammoLeft=Math.min(6,shooter.ammoLeft+1);
+    granted=true;
+  }
   var msg={t:'shot', shotId:shotId, roundId:mp.roundId,
     shooterId:shooterId, killerId:shooterId,
     killerName:playerName(shooterId),
     victimId:(result==='human'&&target)?target.ownerId:null,
     victimName:(result==='human'&&target)?playerName(target.ownerId):null,
-    killed:killed,
+    killed:killed, granted:granted, shooterAmmo:shooter.ammoLeft,
     targetIdx:target?targetIdx:-1, result:result, killId:killId,
     from:[from.x,from.y,from.z], to:[to.x,to.y,to.z]};
   mpBroadcast(msg);
-  applyShotResult(msg);
-  startleFlock(shooter.pos,15);
+  try{ applyShotResult(msg); }
+  catch(e){ if(window.console) console.error(e); }
+  /* The host's own copy of the world must show the death even if a
+     sound/banner step above failed — above all when the victim is
+     the host: the host becomes a spectator and keeps refereeing,
+     the round and every other player's world carry on. */
+  if(target&&target.alive&&(result==='bot'||killed)){
+    target.health=0;
+    killPigeon(target,shooterId===mp.myId);
+    if(target===player&&!mp.spectating)
+      enterSpectator(shooterId,playerName(shooterId));
+  }
+  try{ startleFlock(shooter.pos,15); }
+  catch(e){ if(window.console) console.error(e); }
   if(result==='human' && target && !target.alive){
     if(humansAlive()<=1 && shooter.alive){
       hostEnd(shooterId, playerName(shooterId)+
         ' eliminated every rival agent and vanished into the flock.');
+      return;
     }
   }
+  checkHostWin();
 }
 function applyShotResult(msg){
   if(msg.roundId&&msg.roundId!==mp.roundId) return;   /* stale round */
@@ -38221,6 +39435,12 @@ function applyShotResult(msg){
   var shooter=entityByOwner(msg.shooterId);
   var target=msg.targetIdx>=0?entities[msg.targetIdx]:null;
   var mine=msg.shooterId===mp.myId;
+  /* authoritative ammo: the host's count after the shot (and after
+     any +1 bullet grant) replaces my local guess */
+  if(shooter&&typeof msg.shooterAmmo==='number')
+    shooter.ammoLeft=msg.shooterAmmo;
+  if(mine&&typeof msg.shooterAmmo==='number')
+    game.ammo=clamp(msg.shooterAmmo,0,6);
   if(shooter && !mine){
     sfx.enemyShoot();
     showMuzzle(shooter);
@@ -38241,11 +39461,11 @@ function applyShotResult(msg){
       killId:msg.killId||('mp:'+msg.shooterId+':'+msg.targetIdx+':'+voiceState.roundSeq),
       confirmed:true, shooterIsMe:true, targetKind:'bot',
       wasAlive:botWasAlive, nowDead:!target.alive});
-    shooter.exposedT=6;
+    shooter.exposedT=2;   /* red marker above the shooter: 2s */
     shooter.parts.marker.visible=true;
     shooter.parts.markerGlow.visible=true;
     if(mine){
-      game.exposedT=6;
+      game.exposedT=2;   /* red marker above the shooter: 2s */
       addWanted(3);                    /* shot + innocent kill */
       banner('INNOCENT '+SPECIES[currentAnimal].name+' DOWN — YOU ARE EXPOSED!','warn',3.4);
       radioLine('exposed');
@@ -38265,6 +39485,7 @@ function applyShotResult(msg){
       var victimName=cleanName(msg.victimName)||playerName(target.ownerId);
       if(mine){
         game.elim=shooter.elimCount;
+        if(msg.granted) showAmmoPopup();
         var left=agentsAlive();
         banner('ELIMINATED '+victimName+(left>0
           ?' \u2014 '+left+' rival'+(left>1?'s':'')+' remaining.'
@@ -38294,6 +39515,154 @@ function applyShotResult(msg){
         banner('YOU ARE HIT — one more shot will finish you!','warn',3);
       }else if(mine){
         banner('Hit! One more shot finishes that agent.','good',2.4);
+      }
+    }
+  }
+  updateHUD(true);
+}
+/* ---- Fist fight, refereed by the host exactly like shooting ---- */
+function hostApplyPunch(shooterId,targetIdx,side,yaw){
+  var shooter=entityByOwner(shooterId);
+  if(!shooter||!shooter.alive||game.mode!=='playing') return;
+  if(currentAnimal!=='human') return;      /* fists are human-only */
+  if(shooter.pos.y>0.6) return;            /* no punching mid-sprint */
+  if(shooter.ammoLeft>0) return;           /* only with an empty revolver */
+  var now=performance.now();
+  if(shooter.lastPunchAt&&now-shooter.lastPunchAt<420) return;
+  shooter.lastPunchAt=now;
+  if(typeof yaw==='number'&&isFinite(yaw)) shooter.yaw=yaw;
+  var target=(targetIdx>=0&&targetIdx<entities.length)?entities[targetIdx]:null;
+  if(target&&(!target.alive||target===shooter||
+     dist2D(shooter.pos,target.pos)>2.85)) target=null;
+  var result='miss';
+  if(target) result=target.kind==='bot'?'bot':'human';
+  var shotId=mp.roundId+':'+(++mp.shotSeq);
+  var killId=(result==='bot'&&target&&target.alive)?
+    'mp:'+mp.code+':'+mp.shotSeq+':'+targetIdx:null;
+  var killed=!!(result==='human'&&target&&target.alive&&
+    target.health<=50);
+  /* Knocking out another player grants +1 bullet, capped at 6 —
+     decided once here, like a shooting elimination. */
+  var granted=false;
+  if(killed){
+    shooter.ammoLeft=Math.min(6,shooter.ammoLeft+1);
+    granted=true;
+  }
+  var msg={t:'punched',shotId:shotId,roundId:mp.roundId,
+    shooterId:shooterId,killerId:shooterId,
+    killerName:playerName(shooterId),
+    victimId:(result==='human'&&target)?target.ownerId:null,
+    victimName:(result==='human'&&target)?playerName(target.ownerId):null,
+    killed:killed,granted:granted,shooterAmmo:shooter.ammoLeft,
+    targetIdx:target?targetIdx:-1,result:result,killId:killId,
+    side:side<0?-1:1,yaw:shooter.yaw};
+  mpBroadcast(msg);
+  try{ applyPunchResult(msg); }
+  catch(e){ if(window.console) console.error(e); }
+}
+function applyPunchResult(msg){
+  if(msg.roundId&&msg.roundId!==mp.roundId) return;   /* stale round */
+  if(msg.shotId){
+    if(mp.seenShots[msg.shotId]) return;              /* duplicate */
+    mp.seenShots[msg.shotId]=true;
+  }
+  var shooter=entityByOwner(msg.shooterId);
+  var target=msg.targetIdx>=0?entities[msg.targetIdx]:null;
+  var mine=msg.shooterId===mp.myId;
+  if(shooter&&typeof msg.shooterAmmo==='number')
+    shooter.ammoLeft=msg.shooterAmmo;
+  if(mine&&typeof msg.shooterAmmo==='number')
+    game.ammo=clamp(msg.shooterAmmo,0,6);
+  if(shooter&&!mine){
+    if(typeof msg.yaw==='number') shooter.yaw=msg.yaw;
+    startPunchAnim(shooter,msg.side);
+    sfx.punchSwing(shooter.pos.x,shooter.pos.z);
+  }
+  if(!target||!shooter||msg.result==='miss'){
+    if(mine) addWanted(1);   /* the swing itself, like a missed shot */
+    updateHUD(true);
+    return;
+  }
+  /* land the damage when the fist visually connects */
+  var delay=200;
+  if(mine&&player.punchStartedAt)
+    delay=Math.max(0,210-(performance.now()-player.punchStartedAt));
+  setTimeout(function(){
+    if(msg.roundId&&msg.roundId!==mp.roundId) return;
+    try{ applyPunchImpact(msg,shooter,target,mine); }
+    catch(e){ if(window.console) console.error(e); }
+  },delay);
+}
+function applyPunchImpact(msg,shooter,target,mine){
+  if(!target.alive) return;   /* already down before the fist landed */
+  if(!mine) sfx.punchHit(target.pos.x,target.pos.z);
+  knockTarget(target,shooter.pos.x,shooter.pos.z,3.6);
+  puffDust(new THREE.Vector3(target.pos.x,1.25,target.pos.z));
+  startleFlock(shooter.pos,11);
+  if(msg.result==='bot'){
+    var botWasAlive=target.alive;
+    killPigeon(target,mine);
+    if(mine) onInnocentKillConfirmed({
+      killId:msg.killId||('mp:'+msg.shooterId+':'+msg.targetIdx+':'+voiceState.roundSeq),
+      confirmed:true, shooterIsMe:true, targetKind:'bot',
+      wasAlive:botWasAlive, nowDead:!target.alive});
+    shooter.exposedT=2;   /* red marker above the attacker: 2s */
+    shooter.parts.marker.visible=true;
+    shooter.parts.markerGlow.visible=true;
+    if(mine){
+      game.exposedT=2;
+      addWanted(3);                    /* punch + innocent kill */
+      banner('INNOCENT '+SPECIES[currentAnimal].name+' DOWN — YOU ARE EXPOSED!','warn',3.4);
+      radioLine('exposed');
+    }else{
+      banner('An innocent '+SPECIES[currentAnimal].name.toLowerCase()+' is down — the attacker is EXPOSED. Hunt the red marker!','warn',3.2);
+    }
+  }else if(msg.result==='human'){
+    var wasAlive=target.alive;
+    target.health-=50;                 /* bullet damage: two hits */
+    if(mine) addWanted(target.health<=0?2:1);
+    if(target.health<=0&&wasAlive){
+      target.health=0;
+      killPigeon(target,mine);
+      shooter.elimCount++;
+      var killerName=cleanName(msg.killerName)||playerName(msg.shooterId);
+      var victimName=cleanName(msg.victimName)||playerName(target.ownerId);
+      if(mine){
+        game.elim=shooter.elimCount;
+        if(msg.granted) showAmmoPopup();
+        var left=agentsAlive();
+        banner('KNOCKED OUT '+victimName+(left>0
+          ?' — '+left+' rival'+(left>1?'s':'')+' remaining.'
+          :' — last rival down!'),'good',2.8);
+      }else if(target===player){
+        game.camShake=1.2;
+        var dv=$('dmgVignette');
+        dv.style.opacity='1';
+        setTimeout(function(){ dv.style.opacity='0'; },420);
+        enterSpectator(msg.shooterId,killerName);
+      }else{
+        banner(killerName+' knocked out '+victimName+'.','info',3);
+      }
+      if(mp.spectating&&target!==player)
+        validateSpectator(msg.shooterId);
+      updateSpectateHUD();
+      if(mp.isHost&&humansAlive()<=1&&shooter.alive){
+        hostEnd(msg.shooterId,playerName(msg.shooterId)+
+          ' knocked out every rival agent and vanished into the crowd.');
+        return;
+      }
+    }else if(target.health<=0){
+      target.health=0;
+    }else{
+      if(target===player){
+        sfx.hurt();
+        game.camShake=1.2;
+        var v=$('dmgVignette');
+        v.style.opacity='1';
+        setTimeout(function(){ v.style.opacity='0'; },260);
+        banner('YOU ARE PUNCHED — one more hit will finish you!','warn',3);
+      }else if(mine){
+        banner('Punch landed! One more finishes that agent.','good',2.4);
       }
     }
   }
@@ -38336,6 +39705,20 @@ function hostEnd(winnerId,reason){
   mpBroadcast(msg);
   endRound(winnerId===mp.myId,reason);
 }
+function checkHostWin(){
+  if(!mp.isHost||!mp.started||game.mode!=='playing') return;
+  if(mp.endedRoundId===mp.roundId) return;
+  var alive=humansAlive();
+  /* someone who started the round is down, and at most one remains */
+  if(alive>1||alive>=mp.roundHumanCount) return;
+  var sole=aliveHumanEntities()[0];
+  if(sole){
+    hostEnd(sole.ownerId,playerName(sole.ownerId)+
+      ' is the last agent standing in the flock.');
+  }else{
+    hostTimeout();   /* nobody left: best record takes the round */
+  }
+}
 function hostTimeout(){
   var best=null;
   entities.forEach(function(e){
@@ -38344,6 +39727,14 @@ function hostTimeout(){
          (e.elimCount===best.elimCount && e.intelCount>best.intelCount)) best=e;
     }
   });
+  if(!best){   /* every human is down — the best record still wins */
+    entities.forEach(function(e){
+      if(e.kind==='player'||e.kind==='remote'){
+        if(!best || e.elimCount>best.elimCount ||
+           (e.elimCount===best.elimCount && e.intelCount>best.intelCount)) best=e;
+      }
+    });
+  }
   if(best){
     hostEnd(best.ownerId,'Time expired. With '+best.elimCount+
       ' elimination'+(best.elimCount===1?'':'s')+' and '+best.intelCount+
@@ -38725,12 +40116,20 @@ function updateCamera(dt, t){
   camera.position.x=lerp(camera.position.x,cx,camK);
   camera.position.y=lerp(camera.position.y,cy,camK);
   camera.position.z=lerp(camera.position.z,cz,camK);
+  /* punch impact shake: a short, sharp jolt that decays fast */
+  var shakeX=0,shakeY=0;
+  if(game.camShake>0.01){
+    shakeX=(Math.random()-0.5)*0.14*game.camShake;
+    shakeY=(Math.random()-0.5)*0.11*game.camShake;
+    game.camShake*=Math.exp(-dt*8.5);
+    if(game.camShake<0.01) game.camShake=0;
+  }
   /* over-the-shoulder: look slightly right of the player */
   var fx=-Math.sin(camYaw), fz=-Math.cos(camYaw);
   var rx=Math.cos(camYaw), rz=-Math.sin(camYaw);
   camera.lookAt(
-    focus.pos.x+fx*6+rx*0.55,
-    focus.pos.y+(humanCam?1.05:(slideCam?0.28:0.62))-camPitch*1.25,
+    focus.pos.x+fx*6+rx*0.55+shakeX,
+    focus.pos.y+(humanCam?1.05:(slideCam?0.28:0.62))-camPitch*1.25+shakeY,
     focus.pos.z+fz*6+rz*0.55
   );
 }
@@ -38774,8 +40173,66 @@ function adaptQuality(dt){
   }
 }
 var menuWanderT=0;
+/* One simulation step: round logic, network sync, every character.
+   Used by the render loop AND by the heartbeat below, and every part
+   is guarded separately — a failure in spectator/HUD/animation code
+   can never stop the world simulation or the host broadcast. The
+   host player being dead and spectating changes nothing here: bots,
+   remote players, the timer, map events and sync all keep running
+   until the round truly ends. */
+function stepWorld(dt){
+  try{ updateRound(dt); }
+  catch(e){ if(window.console) console.error(e); }
+  if(game.mode!=='playing') return;   /* round ended inside the step */
+  if(mp.active){
+    try{ mpSyncTick(dt); }
+    catch(e){ if(window.console) console.error(e); }
+  }
+  /* Guest dead reckoning for the flock: if the host's bot sync
+     stalls, bots wander locally instead of freezing for everyone;
+     the next sync blends them back. */
+  var botSyncStale=mp.active&&!mp.isHost&&
+    performance.now()-mp.lastBotSyncAt>800;
+  entities.forEach(function(e){
+    try{
+      if(!e.alive) return;
+      if(e===player) return;
+      if(e.kind==='remote'){ updateNetEntity(e,dt); return; }
+      if(mp.active && !mp.isHost && e.kind==='bot' && !botSyncStale){
+        updateNetEntity(e,dt); return;
+      }
+      applyKnockback(e,dt);
+      if(e.state==='fly') updateFly(e,dt);
+      else if(e.kind==='agent') updateAgent(e,dt);
+      else updateBot(e,dt);
+    }catch(err){ if(window.console) console.error(err); }
+  });
+}
+/* Heartbeat: requestAnimationFrame stops when the host's tab is
+   backgrounded, minimised or the phone app is switched — and the
+   host is the referee, so every guest's flock, timer and sync would
+   freeze with it (exactly what players saw after the host died and
+   stopped watching closely). This interval keeps the simulation and
+   broadcast alive whenever frames stall, whoever is alive. */
+var lastLoopAt=performance.now(), lastSimAt=performance.now();
+setInterval(function(){
+  if(!mp.active||game.mode!=='playing') return;
+  var now=performance.now();
+  if(now-lastLoopAt<350) return;      /* frames are flowing normally */
+  var dt=Math.min((now-lastSimAt)/1000,1);
+  if(dt<=0) return;
+  lastSimAt=now;
+  while(dt>0&&game.mode==='playing'){
+    var chunk=Math.min(dt,0.05);
+    stepWorld(chunk);
+    dt-=chunk;
+  }
+  try{ updateHUD(false); }catch(e){}
+},120);
 function loop(){
   requestAnimationFrame(loop);
+  lastLoopAt=performance.now();
+  lastSimAt=lastLoopAt;
   try{
     var rawDt=clock.getDelta();
     adaptQuality(rawDt);
@@ -38857,7 +40314,7 @@ function loop(){
         var flap=Math.sin(t*30+p.phase)*1.0;
         parts.wingL.rotation.z=0.5+flap;
         parts.wingR.rotation.z=-0.5-flap;
-        parts.root.position.y=p.baseY+Math.abs(Math.sin(t*9+p.phase))*0.35;
+        parts.root.position.y=p.baseY+Math.abs(Math.sin(t*9+p.phase))*0.12;
       }else{
         parts.wingL.rotation.z=lerp(parts.wingL.rotation.z,0,0.1);
         parts.wingR.rotation.z=lerp(parts.wingR.rotation.z,0,0.1);
@@ -38901,23 +40358,16 @@ function loop(){
     ambTick(dt);
 
     if(game.mode==='playing'){
-      updateRound(dt);
-      entities.forEach(function(e){
-        if(!e.alive) return;
-        if(e===player) return;
-        if(e.kind==='remote'){ updateNetEntity(e,dt); return; }
-        if(mp.active && !mp.isHost && e.kind==='bot'){ updateNetEntity(e,dt); return; }
-        if(e.state==='fly') updateFly(e,dt);
-        else if(e.kind==='agent') updateAgent(e,dt);
-        else updateBot(e,dt);
-      });
+      stepWorld(dt);
       /* crosshair lock highlight (any pigeon, never reveals identity):
          amber = a bird is near the crosshair and the aim assist is
          pulling toward it, red = locked, the shot will hit */
-      var lock=aimTarget();
-      $('crosshair').className=lock?'lock':(aimState.target?'near':'');
-      applyAimAssist(dt);
-      updateHUD(false);
+      try{
+        var lock=aimTarget();
+        $('crosshair').className=lock?'lock':(aimState.target?'near':'');
+        applyAimAssist(dt);
+        updateHUD(false);
+      }catch(e){ if(window.console) console.error(e); }
     }else if(game.mode==='menu'||game.mode==='over'){
       menuWanderT+=dt;
       entities.forEach(function(e){
@@ -38928,11 +40378,14 @@ function loop(){
       });
     }
     entities.forEach(function(e){
-      if(e===player&&game.flying&&e.alive){ /* flight arc owns y */ }
-      else enforceGrounding(e);
-      animatePigeon(e,dt,t);
+      try{
+        if(e===player&&game.flying&&e.alive){ /* flight arc owns y */ }
+        else enforceGrounding(e);
+        animatePigeon(e,dt,t);
+      }catch(err){ if(window.console) console.error(err); }
     });
-    updateCamera(dt,t);
+    try{ updateCamera(dt,t); }
+    catch(e){ if(window.console) console.error(e); }
     frameNo++;
     if(game.mode==='playing'||game.mode==='paused'||frameNo%2===0){
       renderer.render(scene,camera);
